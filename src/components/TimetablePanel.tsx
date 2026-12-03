@@ -2,7 +2,9 @@ import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
+  Calendar,
   Check,
+  Clock,
   FileDown,
   Languages,
   Pencil,
@@ -22,7 +24,6 @@ import {
 import {
   AREA_FILTER_OPTIONS,
   SESSION_TYPES,
-  TIME_BLOCKS,
   WEEKDAYS,
   detectScheduleConflicts,
   doSlotsOverlap,
@@ -30,7 +31,6 @@ import {
   getAreaSwatchClasses,
   getModuleColorTheme,
   getSlotTimeRange,
-  getTimetableBlockHour,
   minutesToDecimalHour,
   parseTimeToMinutes,
   type DitModule,
@@ -96,6 +96,79 @@ const CUSTOM_LANGUAGES: TeachingLanguage[] = [
   "Englisch",
   "Deutsch (EN-Literatur)",
 ];
+
+const HOUR_ROW_HEIGHT = 56;
+
+interface DayEntry {
+  mod: DitModule;
+  slot: ScheduleSlot;
+  range: { startStr: string; endStr: string; startMin: number; endMin: number };
+  hasConflict: boolean;
+}
+
+interface PositionedDayEntry extends DayEntry {
+  colIdx: number;
+  colCount: number;
+}
+
+function formatDurationBadge(startMin: number, endMin: number): string {
+  const mins = Math.max(0, endMin - startMin);
+  const hrs = Math.round((mins / 60) * 10) / 10;
+  return `${hrs}h`;
+}
+
+function layoutDayEntries(entries: DayEntry[]): PositionedDayEntry[] {
+  if (entries.length === 0) return [];
+  const sorted = [...entries].sort(
+    (a, b) =>
+      a.range.startMin - b.range.startMin || b.range.endMin - a.range.endMin
+  );
+
+  const clusters: DayEntry[][] = [];
+  let currentCluster: DayEntry[] = [];
+  let clusterMaxEnd = -1;
+
+  for (const item of sorted) {
+    if (currentCluster.length === 0 || item.range.startMin < clusterMaxEnd) {
+      currentCluster.push(item);
+      clusterMaxEnd = Math.max(clusterMaxEnd, item.range.endMin);
+    } else {
+      clusters.push(currentCluster);
+      currentCluster = [item];
+      clusterMaxEnd = item.range.endMin;
+    }
+  }
+  if (currentCluster.length > 0) {
+    clusters.push(currentCluster);
+  }
+
+  const result: PositionedDayEntry[] = [];
+  for (const cluster of clusters) {
+    const colEnds: number[] = [];
+    const assigned: Array<{ item: DayEntry; colIdx: number }> = [];
+
+    for (const item of cluster) {
+      let placedCol = colEnds.findIndex((endMin) => endMin <= item.range.startMin);
+      if (placedCol === -1) {
+        placedCol = colEnds.length;
+        colEnds.push(item.range.endMin);
+      } else {
+        colEnds[placedCol] = item.range.endMin;
+      }
+      assigned.push({ item, colIdx: placedCol });
+    }
+
+    const colCount = Math.max(1, colEnds.length);
+    for (const { item, colIdx } of assigned) {
+      result.push({
+        ...item,
+        colIdx,
+        colCount,
+      });
+    }
+  }
+  return result;
+}
 
 function getSessionBadgeClass(sessionType: SessionType): string {
   switch (sessionType) {
@@ -191,14 +264,29 @@ export const TimetablePanel: React.FC<TimetablePanelProps> = ({
     [allModules, detailModuleId]
   );
 
-  const timetableHours = useMemo(() => {
-    const hours = new Set<number>(TIME_BLOCKS);
+  const { gridStartHour, gridEndHour, hourlyRows } = useMemo(() => {
+    let minHour = 8;
+    let maxHour = 18;
     for (const mod of selectedModules) {
       for (const slot of getActiveScheduleSlots(mod)) {
-        hours.add(getTimetableBlockHour(slot));
+        const range = getSlotTimeRange(slot);
+        const startFloor = Math.floor(range.startMin / 60);
+        const endCeil = Math.ceil(range.endMin / 60);
+        if (startFloor < minHour) minHour = startFloor;
+        if (endCeil > maxHour) maxHour = endCeil;
       }
     }
-    return Array.from(hours).sort((a, b) => a - b);
+    const clampedStart = Math.max(0, minHour);
+    const clampedEnd = Math.min(24, Math.max(clampedStart + 1, maxHour));
+    const rows: number[] = [];
+    for (let h = clampedStart; h < clampedEnd; h++) {
+      rows.push(h);
+    }
+    return {
+      gridStartHour: clampedStart,
+      gridEndHour: clampedEnd,
+      hourlyRows: rows,
+    };
   }, [selectedModules]);
 
   const openModuleDetail = (mod: DitModule) => {
@@ -399,12 +487,24 @@ export const TimetablePanel: React.FC<TimetablePanelProps> = ({
         return false;
 
       if (!q) return true;
+      const slotSearchText = mod.schedule
+        .map(
+          (s) =>
+            `${s.day} ${s.startTime ?? ""} ${s.endTime ?? ""} ${s.room} ${s.sessionType}`
+        )
+        .join(" ")
+        .toLowerCase();
       return (
         mod.title.toLowerCase().includes(q) ||
         mod.ecampusTitle.toLowerCase().includes(q) ||
         mod.code.toLowerCase().includes(q) ||
         mod.area.toLowerCase().includes(q) ||
-        c.areas[mod.area].toLowerCase().includes(q)
+        c.areas[mod.area].toLowerCase().includes(q) ||
+        (mod.realScheduleLabel ?? "").toLowerCase().includes(q) ||
+        (mod.customExamDateRoom ?? "").toLowerCase().includes(q) ||
+        mod.languageNote.toLowerCase().includes(q) ||
+        mod.studentTip.toLowerCase().includes(q) ||
+        slotSearchText.includes(q)
       );
     });
   }, [availableModules, searchQuery, areaFilter, languageFilter, c.areas]);
@@ -656,157 +756,245 @@ export const TimetablePanel: React.FC<TimetablePanelProps> = ({
         ) : (
           <div className="space-y-2.5">
             <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
-              <table className="w-full min-w-[600px] border-collapse table-fixed">
-                <thead>
-                  <tr className="bg-teal-50 border-b border-slate-200">
-                    <th className="w-20 px-2.5 py-2 text-start text-xs font-semibold text-slate-600">
-                      {t.gridTimeCol}
-                    </th>
+              <div className="min-w-[640px]">
+                {/* Header */}
+                <div className="flex bg-teal-50 border-b border-slate-200">
+                  <div className="w-16 shrink-0 px-2.5 py-2 text-start text-xs font-semibold text-slate-600">
+                    {t.gridTimeCol}
+                  </div>
+                  <div className="flex-1 min-w-0 grid grid-cols-5">
                     {WEEKDAYS.map((day) => (
-                      <th
+                      <div
                         key={day}
                         className="px-2 py-2 text-start text-xs font-semibold border-s border-slate-200 text-teal-900"
                       >
                         {c.weekdays[day]}
-                      </th>
+                      </div>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {timetableHours.map((hour) => (
-                    <tr
-                      key={hour}
-                      className="border-b border-slate-200 last:border-b-0"
-                    >
-                      <td className="px-2.5 py-2.5 text-[11px] font-mono text-slate-500 align-top tabular-nums bg-slate-50/50">
-                        <div dir="ltr">{String(hour).padStart(2, "0")}:00</div>
-                        <div className="text-[10px] text-slate-400">
+                  </div>
+                </div>
+
+                {/* Proportional Hourly Body */}
+                <div className="flex">
+                  {/* Left Hourly Time Gutter */}
+                  <div className="w-16 shrink-0 bg-slate-50/60 flex flex-col">
+                    {hourlyRows.map((hour) => (
+                      <div
+                        key={hour}
+                        style={{ height: `${HOUR_ROW_HEIGHT}px` }}
+                        className="px-2 pt-1.5 text-[11px] font-mono text-slate-500 tabular-nums border-b border-slate-200 last:border-b-0"
+                      >
+                        <div dir="ltr" className="leading-tight">
+                          {String(hour).padStart(2, "0")}:00
+                        </div>
+                        <div className="text-[10px] text-slate-400 leading-tight">
                           {t.gridTimeUntil(
-                            `${String(hour + 2).padStart(2, "0")}:00`
+                            `${String(hour + 1).padStart(2, "0")}:00`
                           )}
                         </div>
-                      </td>
-                      {WEEKDAYS.map((day) => {
-                        const slotKey = `${day}-${hour}`;
-                        const cellEntries = selectedModules
-                          .flatMap((mod) =>
-                            getActiveScheduleSlots(mod)
-                              .filter(
-                                (s) =>
-                                  s.day === day &&
-                                  getTimetableBlockHour(s) === hour
-                              )
-                              .map((slot) => {
-                                const range = getSlotTimeRange(slot);
-                                const hasConflict = selectedModules.some(
-                                  (other) =>
-                                    other.id !== mod.id &&
-                                    getActiveScheduleSlots(other).some(
-                                      (otherSlot) =>
-                                        doSlotsOverlap(slot, otherSlot)
-                                    )
-                                );
-                                return { mod, slot, range, hasConflict };
-                              })
-                          )
-                          .sort((a, b) => a.range.startMin - b.range.startMin);
+                      </div>
+                    ))}
+                  </div>
 
-                        const cellHasConflict = cellEntries.some(
-                          (entry) => entry.hasConflict
-                        );
+                  {/* Weekday Columns */}
+                  <div className="flex-1 min-w-0 grid grid-cols-5">
+                    {WEEKDAYS.map((day) => {
+                      const rawEntries: DayEntry[] = selectedModules.flatMap(
+                        (mod) =>
+                          getActiveScheduleSlots(mod)
+                            .filter((s) => s.day === day)
+                            .map((slot) => {
+                              const range = getSlotTimeRange(slot);
+                              const hasConflict = selectedModules.some(
+                                (other) =>
+                                  other.id !== mod.id &&
+                                  getActiveScheduleSlots(other).some(
+                                    (otherSlot) => doSlotsOverlap(slot, otherSlot)
+                                  )
+                              );
+                              return { mod, slot, range, hasConflict };
+                            })
+                      );
+                      const positionedEntries = layoutDayEntries(rawEntries);
+                      const gridStartMin = gridStartHour * 60;
+                      const gridEndMin = gridEndHour * 60;
 
-                        return (
-                          <td
-                            key={slotKey}
-                            className={`p-1.5 border-s border-slate-200 align-top h-[62px] ${
-                              cellHasConflict ? "bg-red-50/70" : ""
-                            }`}
-                          >
-                            <div className="space-y-1">
-                              {cellEntries.map(
-                                ({ mod, slot, range, hasConflict }, idx) => {
-                                  const theme = getModuleColorTheme(mod);
-                                  const sessionLabel =
-                                    c.sessionTypes[slot.sessionType] ??
-                                    slot.sessionType;
-                                  const roomLabel =
-                                    slot.room === "Raum fehlt"
-                                      ? c.noRoom
-                                      : slot.room;
-                                  return (
-                                    <div
-                                      key={`${mod.id}-${slot.id ?? idx}-${slot.day}-${range.startStr}`}
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={() => openModuleDetail(mod)}
-                                      onKeyDown={(e) => {
-                                        if (
-                                          e.key === "Enter" ||
-                                          e.key === " "
-                                        ) {
-                                          e.preventDefault();
-                                          openModuleDetail(mod);
-                                        }
-                                      }}
-                                      title={t.editSlotTitle(
-                                        mod.title,
-                                        sessionLabel
-                                      )}
-                                      className={`group rounded-md px-2 py-1.5 border text-xs cursor-pointer transition-colors ${
-                                        hasConflict
-                                          ? "bg-white border-red-300 text-red-950"
-                                          : theme.gridSlotClass
-                                      }`}
-                                    >
-                                      <div className="flex items-center justify-between gap-1">
-                                        <div className="flex items-center gap-1 min-w-0">
-                                          <span
-                                            dir="ltr"
-                                            className={`font-mono text-[11px] font-semibold truncate ${theme.textClass}`}
-                                          >
-                                            {mod.code}
-                                          </span>
-                                          <span
-                                            className={`text-[9px] font-semibold px-1 py-0.5 rounded border leading-none shrink-0 ${getSessionBadgeClass(
-                                              slot.sessionType
-                                            )}`}
-                                          >
-                                            {sessionLabel}
-                                          </span>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            onToggleModule(mod.id);
-                                          }}
-                                          title={t.removeModuleTitle(mod.title)}
-                                          className="text-slate-400 hover:text-red-600 rounded transition-colors shrink-0"
+                      return (
+                        <div
+                          key={day}
+                          style={{
+                            height: `${hourlyRows.length * HOUR_ROW_HEIGHT}px`,
+                          }}
+                          className="relative border-s border-slate-200"
+                        >
+                          {/* Hourly Grid Lines & Conflict Row Highlighting */}
+                          {hourlyRows.map((hour) => {
+                            const hourStartMin = hour * 60;
+                            const hourEndMin = (hour + 1) * 60;
+                            const hourHasConflict = positionedEntries.some(
+                              (entry) =>
+                                entry.hasConflict &&
+                                entry.range.startMin < hourEndMin &&
+                                entry.range.endMin > hourStartMin
+                            );
+                            return (
+                              <div
+                                key={`${day}-bg-${hour}`}
+                                aria-hidden="true"
+                                style={{ height: `${HOUR_ROW_HEIGHT}px` }}
+                                className={`border-b border-slate-200/80 last:border-b-0 pointer-events-none ${
+                                  hourHasConflict ? "bg-red-50/70" : ""
+                                }`}
+                              />
+                            );
+                          })}
+
+                          {/* Positioned Slot Blocks */}
+                          {positionedEntries.map((entry, idx) => {
+                            const { mod, slot, range, hasConflict } = entry;
+                            const theme = getModuleColorTheme(mod);
+                            const sessionLabel =
+                              c.sessionTypes[slot.sessionType] ??
+                              slot.sessionType;
+                            const roomLabel =
+                              slot.room === "Raum fehlt"
+                                ? c.noRoom
+                                : slot.room;
+                            const clampedStart = Math.max(
+                              gridStartMin,
+                              range.startMin
+                            );
+                            const clampedEnd = Math.min(
+                              gridEndMin,
+                              range.endMin
+                            );
+                            const durationMin = Math.max(
+                              15,
+                              range.endMin - range.startMin
+                            );
+                            const topPx =
+                              ((clampedStart - gridStartMin) / 60) *
+                                HOUR_ROW_HEIGHT +
+                              2;
+                            const heightPx = Math.max(
+                              48,
+                              ((clampedEnd - clampedStart) / 60) *
+                                HOUR_ROW_HEIGHT -
+                                4
+                            );
+                            const widthPct = 100 / entry.colCount;
+                            const startPct = entry.colIdx * widthPct;
+                            const durationBadge = formatDurationBadge(
+                              range.startMin,
+                              range.endMin
+                            );
+
+                            return (
+                              <div
+                                key={`${mod.id}-${slot.id ?? idx}-${slot.day}-${range.startStr}`}
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => openModuleDetail(mod)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    openModuleDetail(mod);
+                                  }
+                                }}
+                                title={t.editSlotTitle(mod.title, sessionLabel)}
+                                style={{
+                                  top: `${topPx}px`,
+                                  height: `${heightPx}px`,
+                                  insetInlineStart: `calc(${startPct}% + 3px)`,
+                                  width: `calc(${widthPct}% - 6px)`,
+                                }}
+                                className={`absolute z-10 overflow-hidden flex flex-col justify-between rounded-md px-2 py-1 border text-xs cursor-pointer transition-colors ${
+                                  hasConflict
+                                    ? "bg-white/95 border-red-400 text-red-950 ring-1 ring-red-200"
+                                    : theme.gridSlotClass
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex items-center justify-between gap-1">
+                                    <div className="flex items-center gap-1 min-w-0">
+                                      <span
+                                        dir="ltr"
+                                        className={`font-mono text-[10.5px] font-semibold truncate ${
+                                          hasConflict
+                                            ? "text-red-800"
+                                            : theme.textClass
+                                        }`}
+                                      >
+                                        {mod.code}
+                                      </span>
+                                      {entry.colCount <= 2 && (
+                                        <span
+                                          className={`text-[9px] font-semibold px-1 py-0.5 rounded border leading-none shrink-0 truncate max-w-[64px] ${getSessionBadgeClass(
+                                            slot.sessionType
+                                          )}`}
                                         >
-                                          <X className="w-3 h-3" />
-                                        </button>
-                                      </div>
-                                      <div className="font-medium text-[11px] leading-snug line-clamp-1 mt-0.5">
-                                        {mod.title}
-                                      </div>
-                                      <div className="text-[10px] text-slate-600 leading-snug line-clamp-1 mt-0.5 tabular-nums">
-                                        <span dir="ltr" className="inline-block">
-                                          {range.startStr}–{range.endStr}
-                                        </span>{" "}
-                                        · {roomLabel}
-                                      </div>
+                                          {sessionLabel}
+                                        </span>
+                                      )}
+                                      <span
+                                        dir="ltr"
+                                        className="text-[9px] font-mono text-slate-500 shrink-0 tabular-nums"
+                                      >
+                                        {durationBadge}
+                                      </span>
                                     </div>
-                                  );
-                                }
-                              )}
-                            </div>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onToggleModule(mod.id);
+                                      }}
+                                      title={t.removeModuleTitle(mod.title)}
+                                      className="text-slate-400 hover:text-red-600 rounded transition-colors shrink-0"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+
+                                  <div
+                                    className={`font-medium text-[11px] leading-tight mt-0.5 ${
+                                      durationMin >= 110
+                                        ? "line-clamp-2"
+                                        : "truncate"
+                                    }`}
+                                  >
+                                    {mod.title}
+                                  </div>
+                                </div>
+
+                                <div
+                                  className={`text-[10px] leading-tight tabular-nums ${
+                                    hasConflict
+                                      ? "text-red-800"
+                                      : "text-slate-700"
+                                  } ${
+                                    durationMin >= 110
+                                      ? "line-clamp-2"
+                                      : "truncate"
+                                  }`}
+                                >
+                                  <span
+                                    dir="ltr"
+                                    className="inline-block font-semibold"
+                                  >
+                                    {range.startStr}–{range.endStr}
+                                  </span>{" "}
+                                  · {roomLabel}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {selectedModules.length > 0 && (
@@ -839,9 +1027,15 @@ export const TimetablePanel: React.FC<TimetablePanelProps> = ({
                               {mod.title} ({mod.cp} ECTS)
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-600 truncate tabular-nums mt-0.5">
+                          <div className="text-[11px] text-slate-700 tabular-nums mt-0.5">
                             {timeSummary}
                           </div>
+                          {mod.customExamDateRoom && (
+                            <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                              {tr.exams.examDateRoomLabel}:{" "}
+                              {mod.customExamDateRoom}
+                            </div>
+                          )}
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <span
@@ -1333,8 +1527,6 @@ export const TimetablePanel: React.FC<TimetablePanelProps> = ({
                         <span>{c.areas[mod.area]}</span>
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{timeSummary}</span>
-                      <span aria-hidden="true">·</span>
                       <span>
                         {c.teachingLanguages[mod.language] ?? mod.language}
                       </span>
@@ -1359,6 +1551,23 @@ export const TimetablePanel: React.FC<TimetablePanelProps> = ({
                         </>
                       )}
                     </div>
+
+                    <div className="text-xs text-slate-700 mt-1 flex items-start gap-1.5 tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-teal-700 shrink-0 mt-0.5" />
+                      <span>{timeSummary}</span>
+                    </div>
+
+                    {mod.customExamDateRoom && (
+                      <div className="text-[11px] text-slate-600 mt-0.5 flex items-start gap-1.5 tabular-nums">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <span>
+                          <span className="font-medium text-slate-700">
+                            {tr.exams.examDateRoomLabel}:
+                          </span>{" "}
+                          {mod.customExamDateRoom}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">

@@ -2517,11 +2517,13 @@ export function formatLocalizedScheduleSummary(
       })
       .join("; ");
   }
+  if (mod.realScheduleLabel) {
+    return translateScheduleLabel(mod.realScheduleLabel, lang);
+  }
   if (mod.schedule.length > 0) {
     return c.noSlotSelected;
   }
-  const raw = mod.realScheduleLabel ?? "Zeit/Raum fehlt";
-  return translateScheduleLabel(raw, lang);
+  return c.noTimeRoom;
 }
 
 export function getLocalizedModuleIntroduction(

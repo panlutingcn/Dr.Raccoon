@@ -1,13 +1,11 @@
 import { jsPDF } from "jspdf";
 import autoTable, { type RowInput } from "jspdf-autotable";
 import {
-  TIME_BLOCKS,
   WEEKDAYS,
   detectScheduleConflicts,
   doSlotsOverlap,
   getActiveScheduleSlots,
   getSlotTimeRange,
-  getTimetableBlockHour,
   type DitModule,
   type SemesterId,
 } from "../data/ditCatalog";
@@ -502,27 +500,44 @@ export function exportTimetablePdf({
   doc.text(sanitizePdfText(s.weeklyGridHeading), margin, cursorY);
   cursorY += 2.5;
 
-  const hoursSet = new Set<number>(TIME_BLOCKS);
+  let minGridHour = 8;
+  let maxGridHour = 18;
   for (const mod of selectedModules) {
     for (const slot of getActiveScheduleSlots(mod)) {
-      hoursSet.add(getTimetableBlockHour(slot));
+      const range = getSlotTimeRange(slot);
+      const startFloor = Math.floor(range.startMin / 60);
+      const endCeil = Math.ceil(range.endMin / 60);
+      if (startFloor < minGridHour) minGridHour = startFloor;
+      if (endCeil > maxGridHour) maxGridHour = endCeil;
     }
   }
-  const timetableHours = Array.from(hoursSet).sort((a, b) => a - b);
+  const clampedStartHour = Math.max(0, minGridHour);
+  const clampedEndHour = Math.min(24, Math.max(clampedStartHour + 1, maxGridHour));
+  const timetableHours: number[] = [];
+  for (let h = clampedStartHour; h < clampedEndHour; h++) {
+    timetableHours.push(h);
+  }
 
   const conflictCellMap = new Map<string, boolean>();
   const timetableBody: RowInput[] = timetableHours.map((hour, rowIndex) => {
     const timeLabel = `${String(hour).padStart(2, "0")}:00\n${s.until} ${String(
-      hour + 2
+      hour + 1
     ).padStart(2, "0")}:00`;
+    const hourStartMin = hour * 60;
+    const hourEndMin = (hour + 1) * 60;
 
     const dayCells = WEEKDAYS.map((day, dayIdx) => {
       const cellEntries = selectedModules
         .flatMap((mod) =>
           getActiveScheduleSlots(mod)
-            .filter((sl) => sl.day === day && getTimetableBlockHour(sl) === hour)
+            .filter((sl) => {
+              if (sl.day !== day) return false;
+              const range = getSlotTimeRange(sl);
+              return range.startMin < hourEndMin && range.endMin > hourStartMin;
+            })
             .map((slot) => {
               const range = getSlotTimeRange(slot);
+              const isStartRow = Math.floor(range.startMin / 60) === hour;
               const hasConflict = selectedModules.some(
                 (other) =>
                   other.id !== mod.id &&
@@ -530,7 +545,7 @@ export function exportTimetablePdf({
                     doSlotsOverlap(slot, otherSlot)
                   )
               );
-              return { mod, slot, range, hasConflict };
+              return { mod, slot, range, isStartRow, hasConflict };
             })
         )
         .sort((a, b) => a.range.startMin - b.range.startMin);
@@ -542,12 +557,17 @@ export function exportTimetablePdf({
       if (cellEntries.length === 0) return "";
 
       return cellEntries
-        .map(({ mod, slot, range, hasConflict }) => {
+        .map(({ mod, slot, range, isStartRow, hasConflict }) => {
           const prefix = hasConflict ? s.conflictTag : "";
           const typeLabel =
             tr.catalog.sessionTypes[slot.sessionType] ?? slot.sessionType;
           const roomLabel =
             slot.room === "Raum fehlt" ? tr.catalog.noRoom : slot.room;
+          if (!isStartRow) {
+            return sanitizePdfText(
+              `... ${prefix}${mod.code} (${range.startStr}–${range.endStr} · ${roomLabel})`
+            );
+          }
           return sanitizePdfText(
             `${prefix}${mod.code} (${typeLabel})\n${mod.title}\n${range.startStr}–${range.endStr} · ${roomLabel}`
           );
