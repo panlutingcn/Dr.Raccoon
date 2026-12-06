@@ -3,9 +3,13 @@ import autoTable, { type RowInput } from "jspdf-autotable";
 import {
   WEEKDAYS,
   detectScheduleConflicts,
+  detectScheduleConflictsForWeek,
   doSlotsOverlap,
+  formatShortDateDE,
   getActiveScheduleSlots,
+  getActiveScheduleSlotsForWeek,
   getSlotTimeRange,
+  type CalendarWeekOption,
   type DitModule,
   type SemesterId,
 } from "../data/ditCatalog";
@@ -380,6 +384,7 @@ export interface ExportTimetablePdfParams {
   selectedModules: DitModule[];
   userProfile: UserProfile | null;
   language?: AppLanguage;
+  selectedWeek?: CalendarWeekOption;
 }
 
 export function exportTimetablePdf({
@@ -387,6 +392,7 @@ export function exportTimetablePdf({
   selectedModules,
   userProfile,
   language,
+  selectedWeek,
 }: ExportTimetablePdfParams): void {
   if (selectedModules.length === 0) return;
 
@@ -412,7 +418,13 @@ export function exportTimetablePdf({
   const makeupCp = selectedModules
     .filter((m) => m.area === "Auflagen")
     .reduce((sum, m) => sum + m.cp, 0);
-  const conflicts = detectScheduleConflicts(selectedModules);
+  const conflicts = selectedWeek
+    ? detectScheduleConflictsForWeek(selectedModules, selectedWeek)
+    : detectScheduleConflicts(selectedModules);
+  const getSlotsForModule = (mod: DitModule) =>
+    selectedWeek
+      ? getActiveScheduleSlotsForWeek(mod, selectedWeek)
+      : getActiveScheduleSlots(mod);
 
   // Header
   doc.setFillColor(...TEAL_700);
@@ -494,16 +506,19 @@ export function exportTimetablePdf({
   cursorY += summaryBoxHeight + 5;
 
   // Weekly Timetable Grid (Mo-Fr)
+  const gridHeading = selectedWeek
+    ? `${s.weeklyGridHeading} · ${selectedWeek.kwLabel} (${selectedWeek.rangeShortLabel})`
+    : s.weeklyGridHeading;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10.5);
   doc.setTextColor(...TEAL_800);
-  doc.text(sanitizePdfText(s.weeklyGridHeading), margin, cursorY);
+  doc.text(sanitizePdfText(gridHeading), margin, cursorY);
   cursorY += 2.5;
 
   let minGridHour = 8;
   let maxGridHour = 18;
   for (const mod of selectedModules) {
-    for (const slot of getActiveScheduleSlots(mod)) {
+    for (const slot of getSlotsForModule(mod)) {
       const range = getSlotTimeRange(slot);
       const startFloor = Math.floor(range.startMin / 60);
       const endCeil = Math.ceil(range.endMin / 60);
@@ -529,7 +544,7 @@ export function exportTimetablePdf({
     const dayCells = WEEKDAYS.map((day, dayIdx) => {
       const cellEntries = selectedModules
         .flatMap((mod) =>
-          getActiveScheduleSlots(mod)
+          getSlotsForModule(mod)
             .filter((sl) => {
               if (sl.day !== day) return false;
               const range = getSlotTimeRange(sl);
@@ -541,7 +556,7 @@ export function exportTimetablePdf({
               const hasConflict = selectedModules.some(
                 (other) =>
                   other.id !== mod.id &&
-                  getActiveScheduleSlots(other).some((otherSlot) =>
+                  getSlotsForModule(other).some((otherSlot) =>
                     doSlotsOverlap(slot, otherSlot)
                   )
               );
@@ -578,10 +593,22 @@ export function exportTimetablePdf({
     return [timeLabel, ...dayCells];
   });
 
+  const weekTableHead = selectedWeek
+    ? [
+        s.timetableHead[0],
+        ...WEEKDAYS.map(
+          (day, idx) =>
+            `${s.timetableHead[idx + 1]} (${formatShortDateDE(
+              selectedWeek.dayDates[day]
+            )})`
+        ),
+      ]
+    : s.timetableHead;
+
   autoTable(doc, {
     startY: cursorY,
     margin: { left: margin, right: margin, bottom: 16 },
-    head: [s.timetableHead],
+    head: [weekTableHead],
     body: timetableBody,
     theme: "grid",
     styles: {

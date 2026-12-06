@@ -44,15 +44,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [draft, setDraft] = useState<UserProfile>(
     savedProfile ?? DEFAULT_USER_PROFILE_DRAFT
   );
+  const draftRef = useRef<UserProfile>(
+    savedProfile ?? DEFAULT_USER_PROFILE_DRAFT
+  );
+  const wasOpenRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setDraft(savedProfile ?? DEFAULT_USER_PROFILE_DRAFT);
+    if (isOpen && !wasOpenRef.current) {
+      const initial = savedProfile ?? DEFAULT_USER_PROFILE_DRAFT;
+      draftRef.current = initial;
+      setDraft(initial);
       requestAnimationFrame(() => {
         formRef.current?.focus({ preventScroll: true });
       });
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, savedProfile]);
 
   useEffect(() => {
@@ -100,8 +107,31 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     workloadOptions,
   } = getLocalizedProfileOptions(previewLang);
 
+  const buildCleanedProfile = (next: UserProfile): UserProfile => {
+    const nextLang: AppLanguage = sanitizeAppLanguage(next.language);
+    const cleanedCustomBachelor =
+      next.bachelorBackground === "sonstiges"
+        ? next.customBachelorProgram?.trim() ?? ""
+        : "";
+    return {
+      ...next,
+      language: nextLang,
+      customBachelorProgram: cleanedCustomBachelor || undefined,
+      jobHoursPerWeek: next.hasPartTimeJob ? next.jobHoursPerWeek : 0,
+    };
+  };
+
+  const updateDraftAndSave = (
+    updater: (prev: UserProfile) => UserProfile
+  ) => {
+    const next = updater(draftRef.current);
+    draftRef.current = next;
+    setDraft(next);
+    onSave(buildCleanedProfile(next));
+  };
+
   const handleTogglePartTimeJob = (enabled: boolean) => {
-    setDraft((prev) => ({
+    updateDraftAndSave((prev) => ({
       ...prev,
       hasPartTimeJob: enabled,
       jobHoursPerWeek: enabled
@@ -114,16 +144,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanedCustomBachelor =
-      draft.bachelorBackground === "sonstiges"
-        ? draft.customBachelorProgram?.trim() ?? ""
-        : "";
-    onSave({
-      ...draft,
-      language: previewLang,
-      customBachelorProgram: cleanedCustomBachelor || undefined,
-      jobHoursPerWeek: draft.hasPartTimeJob ? draft.jobHoursPerWeek : 0,
-    });
+    onSave(buildCleanedProfile(draftRef.current));
     onClose();
   };
 
@@ -194,7 +215,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 id="profile-bachelor"
                 value={draft.bachelorBackground}
                 onChange={(e) =>
-                  setDraft((prev) => ({
+                  updateDraftAndSave((prev) => ({
                     ...prev,
                     bachelorBackground: e.target.value as BachelorBackground,
                   }))
@@ -223,7 +244,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   maxLength={120}
                   value={draft.customBachelorProgram ?? ""}
                   onChange={(e) =>
-                    setDraft((prev) => ({
+                    updateDraftAndSave((prev) => ({
                       ...prev,
                       customBachelorProgram: e.target.value,
                     }))
@@ -233,33 +254,57 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 />
               </div>
             )}
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-[11px] text-slate-700 space-y-0.5">
+              <div className="font-semibold text-slate-800">
+                {t.po2026RuleTitle}
+              </div>
+              <p className="leading-relaxed text-slate-600">
+                {t.po2026RuleBody}
+              </p>
+            </div>
           </div>
 
           {/* 3. Gewähltes Master-Profil */}
-          <div>
-            <label
-              htmlFor="profile-master"
-              className="block text-xs font-semibold text-slate-800 mb-1.5"
-            >
-              {t.fields.masterProfile}
-            </label>
-            <select
-              id="profile-master"
-              value={draft.masterProfile}
-              onChange={(e) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  masterProfile: e.target.value as MasterProfileChoice,
-                }))
-              }
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
-            >
-              {masterProfileOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+          <div className="space-y-2">
+            <div>
+              <label
+                htmlFor="profile-master"
+                className="block text-xs font-semibold text-slate-800 mb-1.5"
+              >
+                {t.fields.masterProfile}
+              </label>
+              <select
+                id="profile-master"
+                value={draft.masterProfile}
+                onChange={(e) =>
+                  updateDraftAndSave((prev) => ({
+                    ...prev,
+                    masterProfile: e.target.value as MasterProfileChoice,
+                  }))
+                }
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
+              >
+                {masterProfileOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="rounded-lg border border-teal-200/80 bg-teal-50/50 px-3 py-2 text-[11px] text-teal-950 space-y-1">
+              <div className="font-semibold flex items-center gap-1.5 text-teal-900">
+                <Briefcase className="w-3.5 h-3.5 shrink-0 text-teal-700" />
+                <span>{t.careersTitle}</span>
+              </div>
+              <p className="leading-relaxed">
+                {t.careersByProfile[draft.masterProfile].roleSummary}
+              </p>
+              <p className="leading-relaxed text-teal-900/85">
+                {t.careersByProfile[draft.masterProfile].industries}
+              </p>
+            </div>
           </div>
 
           {/* 4. Aktuelles Fachsemester */}
@@ -274,7 +319,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               id="profile-semester"
               value={draft.currentSemester}
               onChange={(e) =>
-                setDraft((prev) => ({
+                updateDraftAndSave((prev) => ({
                   ...prev,
                   currentSemester: Number(e.target.value) as CurrentStudySemester,
                 }))
@@ -357,7 +402,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 disabled={!draft.hasPartTimeJob}
                 value={draft.hasPartTimeJob ? draft.jobHoursPerWeek : 0}
                 onChange={(e) =>
-                  setDraft((prev) => ({
+                  updateDraftAndSave((prev) => ({
                     ...prev,
                     jobHoursPerWeek: Number(e.target.value),
                   }))
@@ -399,7 +444,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       value={opt.value}
                       checked={isSelected}
                       onChange={() =>
-                        setDraft((prev) => ({
+                        updateDraftAndSave((prev) => ({
                           ...prev,
                           workloadPreference: opt.value as WorkloadPreference,
                         }))
@@ -432,7 +477,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               id="profile-language"
               value={previewLang}
               onChange={(e) =>
-                setDraft((prev) => ({
+                updateDraftAndSave((prev) => ({
                   ...prev,
                   language: sanitizeAppLanguage(e.target.value),
                 }))

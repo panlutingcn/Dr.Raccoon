@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, CalendarDays, Compass, ExternalLink } from "lucide-react";
+import { ArrowDown, ExternalLink } from "lucide-react";
 import { AdvisorChat } from "./components/AdvisorChat";
 import { ExamsPanel } from "./components/ExamsPanel";
 import { ProfileModal } from "./components/ProfileModal";
@@ -322,6 +322,7 @@ export default function App() {
       ...prev,
       [activeSemester]: validIds,
     }));
+    selectDashboardTab("timetable");
   };
 
   const handleAddCustomModule = (newModule: DitModule) => {
@@ -523,24 +524,24 @@ export default function App() {
 
           {/* Visual Bridge: Connects centered Chatbot canvas with full-width Stundenplan card */}
           <div className="flex items-center gap-3 sm:gap-4 px-1">
-            <div className="h-px flex-1 bg-white/20" />
+            <div className="h-px flex-1 bg-white/15" />
             <button
               type="button"
               onClick={() => selectDashboardTab("timetable")}
-              className="inline-flex items-center gap-2 text-xs font-medium text-teal-50/90 hover:text-white transition-colors whitespace-nowrap group"
+              className="inline-flex items-center gap-1.5 text-xs text-teal-50/85 hover:text-white transition-colors whitespace-nowrap group"
             >
-              <ArrowDown className="w-3.5 h-3.5 text-[#F8DAC5] group-hover:translate-y-0.5 transition-transform" />
+              <ArrowDown className="w-3 h-3 text-[#F8DAC5] group-hover:translate-y-0.5 transition-transform" />
               <span>
                 {tr.bridge.label(semesterInfo.shortLabel)} ·{" "}
                 <span
                   dir="ltr"
-                  className="inline-block tabular-nums font-semibold text-white"
+                  className="inline-block tabular-nums font-medium text-white"
                 >
                   {currentSemesterRegularCp} / {targetSemesterEcts} ECTS
                 </span>
               </span>
             </button>
-            <div className="h-px flex-1 bg-white/20" />
+            <div className="h-px flex-1 bg-white/15" />
           </div>
 
           {/* Second Block: Stundenplan */}
@@ -548,24 +549,21 @@ export default function App() {
             <section
               ref={timetableSectionRef}
               aria-label={tr.nav.timetable}
-              className="scroll-mt-[68px] sm:scroll-mt-[76px] bg-white rounded-2xl overflow-hidden shadow-lg shadow-teal-950/20"
+              className="scroll-mt-[68px] sm:scroll-mt-[76px] bg-white rounded-2xl overflow-hidden shadow-lg shadow-teal-950/15"
             >
-              <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-slate-50/70 border-b border-slate-200 text-slate-900">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CalendarDays className="w-4 h-4 text-teal-700 shrink-0" />
-                  <h1 className="text-sm sm:text-base font-bold tracking-tight text-teal-900 truncate">
-                    {tr.sections.timetableTitle(semesterInfo.shortLabel)}
-                  </h1>
-                </div>
+              <div className="flex items-baseline justify-between gap-3 px-5 sm:px-7 pt-5 sm:pt-6 pb-4 border-b border-slate-100">
+                <h1 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900 truncate">
+                  {tr.sections.timetableTitle(semesterInfo.shortLabel)}
+                </h1>
 
-                <span className="text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
+                <span className="text-xs text-slate-400 whitespace-nowrap shrink-0">
                   {isCurrentSemester
                     ? tr.sections.currentSemesterBadge
                     : tr.sections.nextSemesterBadge}
                 </span>
               </div>
 
-              <div className="p-4 sm:p-5">
+              <div className="px-5 sm:px-7 py-5 sm:py-6">
                 <TimetablePanel
                   activeSemester={activeSemester}
                   language={appLanguage}
@@ -590,24 +588,21 @@ export default function App() {
             <section
               ref={examsSectionRef}
               aria-label={tr.nav.exams}
-              className="scroll-mt-[68px] sm:scroll-mt-[76px] bg-white rounded-2xl overflow-hidden shadow-lg shadow-teal-950/20"
+              className="scroll-mt-[68px] sm:scroll-mt-[76px] bg-white rounded-2xl overflow-hidden shadow-lg shadow-teal-950/15"
             >
-              <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-slate-50/70 border-b border-slate-200 text-slate-900">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Compass className="w-4 h-4 text-teal-700 shrink-0" />
-                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-teal-900 truncate">
-                    {tr.sections.examsTitle(semesterInfo.shortLabel)}
-                  </h2>
-                </div>
+              <div className="flex items-baseline justify-between gap-3 px-5 sm:px-7 pt-5 sm:pt-6 pb-4 border-b border-slate-100">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900 truncate">
+                  {tr.sections.examsTitle(semesterInfo.shortLabel)}
+                </h2>
 
-                <span className="text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
+                <span className="text-xs text-slate-400 whitespace-nowrap shrink-0">
                   {isCurrentSemester
                     ? tr.sections.currentSemesterBadge
                     : tr.sections.nextSemesterBadge}
                 </span>
               </div>
 
-              <div className="p-4 sm:p-5">
+              <div className="px-5 sm:px-7 py-5 sm:py-6">
                 <ExamsPanel
                   activeSemester={activeSemester}
                   language={appLanguage}
@@ -626,7 +621,6 @@ export default function App() {
                   }
                   onJumpToNextSemester={jumpToNextSemester}
                   onJumpToCurrentSemester={jumpToCurrentSemester}
-                  onGoToTimetable={() => selectDashboardTab("timetable")}
                 />
               </div>
             </section>
@@ -671,6 +665,17 @@ export default function App() {
               <ul className="space-y-2 text-xs text-slate-700">
                 <li>
                   <a
+                    href="/assets/aistudio/1._FB07_DIT_Ma_PO-2025_A_nderung-2026_a728f59e.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-medium text-teal-800 hover:text-teal-950 hover:underline underline-offset-2 transition-colors"
+                  >
+                    <span>{tr.footer.docLinks.amendment2026}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0 text-teal-600" />
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="/assets/aistudio/SVP_FB07_MA_Digitale_Innovation_Transformation_WiSe_final_b110cdf1.pdf"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -710,6 +715,17 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 hover:text-teal-700 hover:underline underline-offset-2 transition-colors"
                   >
                     <span>{tr.footer.docLinks.intro}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0 text-slate-400" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/assets/aistudio/8._Berufsperspektiven_a30a4725.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-teal-700 hover:underline underline-offset-2 transition-colors"
+                  >
+                    <span>{tr.footer.docLinks.careers}</span>
                     <ExternalLink className="w-3 h-3 shrink-0 text-slate-400" />
                   </a>
                 </li>

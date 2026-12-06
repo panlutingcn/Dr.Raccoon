@@ -44,6 +44,20 @@ export interface ScheduleSlot {
   room: string;
   sessionType: SessionType;
   selected?: boolean;
+  startDate?: string; // ISO YYYY-MM-DD (inclusive)
+  endDate?: string; // ISO YYYY-MM-DD (inclusive)
+  specificDates?: string[]; // Exact ISO YYYY-MM-DD dates (single/block sessions)
+  excludedDates?: string[]; // ISO YYYY-MM-DD dates omitted from a weekly range
+}
+
+export interface CalendarWeekOption {
+  kw: number;
+  isoYear: number;
+  mondayISO: string;
+  fridayISO: string;
+  dayDates: Record<Weekday, string>;
+  rangeShortLabel: string;
+  kwLabel: string;
 }
 
 export interface DitModule {
@@ -67,9 +81,15 @@ export interface DitModule {
   schedule: ScheduleSlot[];
   realScheduleLabel?: string;
   customExamDateRoom?: string;
+  exerciseInfo?: string;
   description?: string;
   isCustom?: boolean;
   isTricky?: boolean;
+  isDiscontinued?: boolean;
+  discontinuedNote?: string;
+  legalVsEcampusDiscrepancy?: string;
+  poChangeNote?: string;
+  secondaryAreas?: ModuleArea[];
 }
 
 export interface ScheduleConflict {
@@ -385,6 +405,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'Nora-Platiel 8, R 0422',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-19',
+        endDate: '2027-02-15',
       },
     ],
     realScheduleLabel:
@@ -397,42 +419,110 @@ export const DIT_MODULES: DitModule[] = [
     semester: 'wise2627',
     code: 'WI-P1',
     title: 'Service-Engineering & -Management',
-    ecampusTitle: 'Service-Engineering & -Management (Modul 3310 · WiWi-6320-V1)',
+    ecampusTitle:
+      'Service-Engineering & -Management (Modul 3310 · DEM: Data Driven Service Engineering and -management)',
     cp: 6,
     area: 'Wirtschaftsinformatik Pflicht',
     language: 'Deutsch (EN-Literatur)',
     ecampusLanguageMismatch: false,
     languageNote:
-      'Turnus: in jedem Semester. Im eCampus WiSe 26/27 ist für die 1. Parallelgruppe (Dienstleistungsengineering und -management) der Termin Do 15.10.26, 10:00–11:00 Uhr bei Antonia Tolzin eingetragen.',
-    examType: 'Klausur (90 Min.) / Referat+Ausarbeitung (ca. 12 S.) / Hausarbeit',
+      'DEM-Lehrkonzept (WiSe 26/27, Antonia Tolzin & Chirag Singal): Kick-Off Do 05.11. (13:00–15:00); Blocktermine Do 12.11., Fr 27.11., Do 10.12., Do 14.01. (Hands-On Workshop) & Do 28.01. (Review Session) jeweils 09:00–15:30 Uhr; TBA Abschlusspräsentation LWV (2h); Abgabe Synopse bis Mi 31.03.',
+    examType:
+      '130 Pkt. (+5 KI-Bonus): Ausarbeitung (40), Pitch (30), Prototyp (30), Synopse (30)',
     workload: 3,
     workloadComment:
-      '180 Std. (60 Std. Kontakt + 120 Std. Selbststudium, V/S 4 SWS). Gut planbarer Arbeitsaufwand mit starkem Praxis- und Gruppenarbeitsanteil.',
+      '180 Std. (V/S 4 SWS): 9 Vorlesungseinheiten (LE01–LE09), 3 Workshops (GenAI & Agentic AI, Value-Based Design, Building Prototypes) sowie Projektseminar-Challenge mit dem LWV Hessen.',
     officialPrerequisite:
       'Pflichtmodul im Konto 2500 Wirtschaftsinformatik (12 CP). Turnus: in jedem Semester (eCampus-Empfehlung 2. FS / alt. 1. FS; SVP: 1. FS).',
     studentTip:
-      'In eCampus ist aktuell nur der Auftakt Do 15.10.26 (10:00–11:00 Uhr, Antonia Tolzin) hinterlegt; für die zweite Prüfungsoption Collaboration Engineering (217590) stehen im WiSe 26/27 noch keine Prüfungstermine im Export.',
+      'Moodle-Passwort: WI20xDEM26 · Gruppeneinwahl per Mail an chirag.singal@uni-kassel.de (Dozentin: antonia.tolzin@uni-kassel.de). Deadlines: bis 09.12. (Ideenkonzept + Werteszenario, Unternehmensanalyse), bis 13.01. (Interview-Transkript & -Leitfaden, Prototyp V1, Personas, User Stories), bis 27.01. (BMC, Service-Prozessmodell BPMN, Service Scorecard, KANO-Modell) + Live am 28.01. (10min Präsentation, Prototype V2, Persona/User Stories), TBA 2h (Abschlusspräsentation LWV & Prototype V3), bis Mi 31.03. (Synopse, Einzel).',
     learningGoals: [
-      'Service Economy & IT-Dienstleistungen',
-      'Service-Vorgehensmodelle',
-      'Collaboration Engineering',
-      'CSCW & digitale Arbeitsformen',
+      'Service & Servicesysteme (LE01–09)',
+      'Value-Based Design & Business Model Canvas',
+      'BPMN-Prozessmodellierung & KANO-Modell',
+      'GenAI & Prototypentwicklung (LWV-Challenge)',
     ],
     recommendedFor: ['BWL', 'Startup', 'General'],
     schedule: [
       {
-        id: 'wip1-kickoff',
+        id: 'wip1-kickoff-lwv',
         day: 'Do',
-        startHour: 10,
-        endHour: 11,
-        startTime: '10:00',
-        endTime: '11:00',
-        room: 'Kickoff 15.10.26 (weitere Termine n.V.)',
+        startHour: 13,
+        endHour: 15,
+        startTime: '13:00',
+        endTime: '15:00',
+        room: 'ITeG, Raum 0402 (Kick-Off LWV & ANLEI Service GmbH)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-05'],
+        selected: true,
+      },
+      {
+        id: 'wip1-nov12',
+        day: 'Do',
+        startHour: 9,
+        endHour: 15.5,
+        startTime: '09:00',
+        endTime: '15:30',
+        room: 'ITeG, Raum 0402 (Einführung und Vorlesung)',
         sessionType: 'Vorlesung',
+        specificDates: ['2026-11-12'],
+        selected: true,
+      },
+      {
+        id: 'wip1-nov27',
+        day: 'Fr',
+        startHour: 9,
+        endHour: 15.5,
+        startTime: '09:00',
+        endTime: '15:30',
+        room: 'ITeG / Kursraum (Vorlesung)',
+        sessionType: 'Vorlesung',
+        specificDates: ['2026-11-27'],
+        selected: true,
+      },
+      {
+        id: 'wip1-dec10',
+        day: 'Do',
+        startHour: 9,
+        endHour: 15.5,
+        startTime: '09:00',
+        endTime: '15:30',
+        room: 'ITeG / Kursraum (Vorlesung · Abgabe bis 09.12.)',
+        sessionType: 'Vorlesung',
+        specificDates: ['2026-12-10'],
+        selected: true,
+      },
+      {
+        id: 'wip1-jan14',
+        day: 'Do',
+        startHour: 9,
+        endHour: 15.5,
+        startTime: '09:00',
+        endTime: '15:30',
+        room: 'ITeG / Kursraum (Hands-On Workshop · Abgabe bis 13.01.)',
+        sessionType: 'Übung',
+        specificDates: ['2027-01-14'],
+        selected: true,
+      },
+      {
+        id: 'wip1-jan28',
+        day: 'Do',
+        startHour: 9,
+        endHour: 15.5,
+        startTime: '09:00',
+        endTime: '15:30',
+        room: 'ITeG / Kursraum (Vorlesung Review Session · Abgabe bis 27.01.)',
+        sessionType: 'Vorlesung',
+        specificDates: ['2027-01-28'],
+        selected: true,
       },
     ],
     realScheduleLabel:
-      'Do 15.10.26, 10:00–11:00 Uhr (Dienstleistungsengineering · Antonia Tolzin; weitere Termine in eCampus offen)',
+      'Do 05.11. 13:00–15:00 (Kick-Off LWV) · Do 12.11., Fr 27.11., Do 10.12., Do 14.01. (Hands-On Workshop), Do 28.01. (Review Session) je 09:00–15:30 · TBA (2h, Abschlusspräsentation LWV) · bis Mi 31.03. (Synopse)',
+    customExamDateRoom:
+      'Deadlines: bis 09.12.26 (Ideenkonzept/Analyse), bis 13.01.27 (Interviews/Prototyp V1), bis 27.01.27 + Live 28.01.27 (BMC/BPMN/Scorecard/KANO + 10-Min.-Präs. & Prototyp V2), TBA 2h (Abschlusspräsentation LWV & Prototyp V3), bis Mi 31.03.27 (Synopse) · Moodle: WI20xDEM26',
+    description:
+      'Data Driven Service Engineering and -management (DEM) am FG Wirtschaftsinformatik (Antonia Tolzin & Chirag Singal). Ziel ist die Entwicklung datengetriebener KI-Services für realtypische Probleme: Im WiSe 2026/27 entwickeln Teams einen digitalen Antrags-Prototypen (OZG) für das Integrationsamt des LWV Hessen & ANLEI Service GmbH. Besteht aus 9 Vorlesungseinheiten (LE01–LE09), 3 Workshops (GenAI & Agentic AI, Value-Based Design, Building Prototypes) und Teilleistungen (130 Pkt. + 5 KI-Bonus). Basisliteratur: Leimeister (2020), Dienstleistungsengineering und -management.',
   },
   {
     id: 'wahl-48',
@@ -463,6 +553,18 @@ export const DIT_MODULES: DitModule[] = [
     recommendedFor: ['BWL', 'Startup', 'General'],
     schedule: [
       {
+        id: 'wahl48-kickoff',
+        day: 'Mi',
+        startHour: 16,
+        endHour: 17,
+        startTime: '16:00',
+        endTime: '17:00',
+        room: 'HS 3 (R 1135 CC · Kickoff)',
+        sessionType: 'Vorlesung',
+        specificDates: ['2026-10-14'],
+        selected: true,
+      },
+      {
         id: 'wahl48-zivil',
         day: 'Mi',
         startHour: 10,
@@ -471,6 +573,9 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'HS 3 (R 1135 CC)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-21',
+        endDate: '2027-02-10',
+        selected: true,
       },
     ],
     realScheduleLabel:
@@ -486,7 +591,10 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Applied Research (Modul 3090 · Konto 3100 Weitere Grundlagen)',
     cp: 6,
     area: 'Weitere Grundlagen (WP)',
+    secondaryAreas: ['Profil UCeDI'],
     language: 'Englisch',
+    legalVsEcampusDiscrepancy:
+      'FPO 2025 / PO-Änd. 2026 führt das Modul sowohl in „Weitere Grundlagen (WP)“ als auch im „Profil UCeDI“; eCampus V-7 ordnet Modul 3090 derzeit nur Konto 3100 (Weitere Grundlagen) zu.',
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27: „Applied Research (DE/EN)“ (WiWi-7330-V1, jährlich) findet an 5 Blockterminen statt; zusätzlich ist „Advanced Forecasting Methods for Data Science Practitioners“ (Dominik Heinisch, Di 18–20h + Sa/Block) im Modul 3090 zugeordnet.',
@@ -507,6 +615,30 @@ export const DIT_MODULES: DitModule[] = [
     recommendedFor: ['General', 'BWL', 'Informatik'],
     schedule: [
       {
+        id: 'wahl58-ar-do',
+        day: 'Do',
+        startHour: 14,
+        endHour: 16,
+        startTime: '14:00',
+        endTime: '16:00',
+        room: 'Applied Research (Blocktermine)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-10-22', '2026-10-29', '2026-11-05'],
+        selected: true,
+      },
+      {
+        id: 'wahl58-ar-di',
+        day: 'Di',
+        startHour: 14,
+        endHour: 18,
+        startTime: '14:00',
+        endTime: '18:00',
+        room: 'Applied Research (Blocktermine)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-12-01', '2027-02-02'],
+        selected: true,
+      },
+      {
         id: 'wahl58-forecasting',
         day: 'Di',
         startHour: 18,
@@ -515,6 +647,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '20:00',
         room: 'R 1110, SR 1 CC (Forecasting)',
         sessionType: 'Seminar',
+        startDate: '2026-10-13',
+        endDate: '2027-02-09',
         selected: false,
       },
     ],
@@ -531,7 +665,12 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Analytics for Sustainable Marketing (Modul 2303 · Weitere Grundlagen)',
     cp: 6,
     area: 'Weitere Grundlagen (WP)',
+    secondaryAreas: ['Profil DITraM'],
     language: 'Englisch',
+    poChangeNote:
+      'Durch Erste Änderungsordnung 2026 (§ 8 Abs. 2) neben „Weitere Grundlagen (WP)“ zusätzlich dem Masterprofil DITraM zugeordnet.',
+    legalVsEcampusDiscrepancy:
+      'PO-Änd. 2026 ordnet „Analytics for Sustainable Marketing“ beiden Bereichen („Weitere Grundlagen“ & „Profil DITraM“) zu; eCampus V-7 listet Modul 2303 bislang nur unter Konto 3100.',
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27 im Konto 3100: Zwei aktive englischsprachige Masterseminare zur Wahl (SusM-11 nachmittags oder SusM-12 vormittags).',
@@ -560,6 +699,20 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '16:00',
         room: 'Möncheberg 7, R 3516 (SusM-11)',
         sessionType: 'Seminar',
+        startDate: '2026-10-13',
+        endDate: '2027-02-09',
+        selected: true,
+      },
+      {
+        id: 'wahlsusm-11-block',
+        day: 'Mo',
+        startHour: 10,
+        endHour: 16,
+        startTime: '10:00',
+        endTime: '16:00',
+        room: 'Möncheberg 7, R 3516 (SusM-11 Block)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-01-11'],
         selected: true,
       },
       {
@@ -571,6 +724,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'Nora-Platiel 6, R 0211 (SusM-12)',
         sessionType: 'Seminar',
+        startDate: '2026-10-13',
+        endDate: '2027-02-09',
         selected: false,
       },
     ],
@@ -616,6 +771,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '18:00',
         room: 'HS 5 (R 1101 CC)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-19',
+        endDate: '2027-02-08',
       },
     ],
     realScheduleLabel:
@@ -631,6 +788,7 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Pattern Recognition and Machine Learning I (Modul 3790)',
     cp: 6,
     area: 'Informatik (WP)',
+    secondaryAreas: ['Profil CIDA'],
     language: 'Englisch',
     ecampusLanguageMismatch: false,
     languageNote:
@@ -661,6 +819,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '16:00',
         room: 'HS 0315 WA 73 (ab 02.11.; Start R 0425)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-19',
+        endDate: '2027-02-08',
         selected: true,
       },
       {
@@ -672,6 +832,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '10:00',
         room: 'Ü Gr. 1 (D. Huseljic · Raum fehlt)',
         sessionType: 'Übung',
+        startDate: '2026-10-21',
+        endDate: '2027-02-10',
         selected: true,
       },
       {
@@ -683,6 +845,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '11:30',
         room: 'Ü Gr. 2 (M. Herde · Raum fehlt)',
         sessionType: 'Übung',
+        startDate: '2026-10-21',
+        endDate: '2027-02-10',
         selected: false,
       },
     ],
@@ -697,6 +861,7 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Begriffliche Datenanalyse (Modul 2414 · Inform-4030-V1/S1)',
     cp: 6,
     area: 'Informatik (WP)',
+    secondaryAreas: ['Profil CIDA'],
     language: 'Deutsch (EN-Literatur)',
     ecampusLanguageMismatch: false,
     languageNote:
@@ -727,6 +892,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '11:45',
         room: 'HS 0315 (WA 73)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-20',
+        endDate: '2027-02-09',
       },
       {
         id: 'wahl8-ue',
@@ -737,6 +904,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '17:30',
         room: 'R -1606 (WA-Neubau)',
         sessionType: 'Übung',
+        startDate: '2026-10-22',
+        endDate: '2027-02-11',
       },
     ],
     realScheduleLabel:
@@ -782,6 +951,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '10:00',
         room: 'R -1606 (WA-Neubau)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-21',
+        endDate: '2027-02-10',
       },
       {
         id: 'wahl16-fr',
@@ -792,6 +963,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '10:00',
         room: 'HS -1319 (WA 73)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-16',
+        endDate: '2027-02-12',
       },
     ],
     realScheduleLabel:
@@ -836,6 +1009,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '16:00',
         room: 'Raum fehlt',
         sessionType: 'Übung / Lab',
+        startDate: '2026-10-22',
+        endDate: '2027-02-11',
       },
     ],
     realScheduleLabel:
@@ -868,7 +1043,20 @@ export const DIT_MODULES: DitModule[] = [
       'ACM-Forschungsdokumentation',
     ],
     recommendedFor: ['Startup', 'Informatik', 'BWL'],
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahl59-sem',
+        day: 'Mi',
+        startHour: 15,
+        endHour: 17,
+        startTime: '15:00',
+        endTime: '17:00',
+        room: 'Blocktermine (eCampus)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-10-21', '2026-11-04', '2026-11-18', '2026-12-09'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'Blocktermine: Mi 21.10., 04.11., 18.11., 09.12.26 (15:00–17:00 Uhr) · Alt.: GenAI Block Sa/So 24.–25.10. + Di-Termine',
     customExamDateRoom:
@@ -914,6 +1102,9 @@ export const DIT_MODULES: DitModule[] = [
     cp: 6,
     area: 'Profil UCeDI',
     language: 'Deutsch',
+    poChangeNote: 'Modultitel durch PO-Änd. 2026 ergänzt („mit Seminarteil“).',
+    legalVsEcampusDiscrepancy:
+      'FPO 2025 / PO-Änd. 2026 weist 3 CP aus; eCampus V-7 führt Modul 5416 im Konto 3500 hingegen mit 6 CP („mit Seminarteil“).',
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27 (Turnus: nur im Wintersemester): Wöchentlich Do 15.10.26–11.02.27, 14:00–16:00 Uhr in Hörsaal 0400 (Möncheberg 7) bei Prof. Dr.-Ing. Ludger Schmidt.',
@@ -942,6 +1133,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '16:00',
         room: 'HS 0400 (Möncheberg 7)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-15',
+        endDate: '2027-02-11',
       },
     ],
     realScheduleLabel:
@@ -985,6 +1178,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '18:00',
         room: 'R 0614 (Möncheberg 7)',
         sessionType: 'Seminar',
+        startDate: '2026-10-15',
+        endDate: '2027-02-11',
       },
     ],
     realScheduleLabel:
@@ -1002,14 +1197,18 @@ export const DIT_MODULES: DitModule[] = [
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27 (nur im Wintersemester) unter Modul 5309 Forschung unter Anleitung: 4 Präsenztermine bei Prof. Dr. Sebastian Lins (20.10. R 3012, 04.11. R 4314, 20.01. R 0607, 09.02. R 1110 CC).',
-    examType: 'Präsentation mit schriftlicher Ausarbeitung (Prüfung 217630)',
+    examType: 'Lernportfolio (Portfolioprüfung: schriftliche Ausarbeitungen & Präsentationen)',
     workload: 3,
     workloadComment:
       '180 Std. Arbeitsaufwand mit Fokus auf nachhaltige Unternehmenssysteme und verantwortungsvolles IT-Design.',
     officialPrerequisite:
-      'Konto 3500 Masterprofil UCeDI (24 CP, Modul 5309) · Turnus: nur im Wintersemester',
+      'Konto 3500 Masterprofil UCeDI (24 CP) · § 8 Abs. 2 PO-Änd. 2026 · Empf. (nicht verpflichtend): BWL-P1 · jährlich im WiSe',
+    poChangeNote:
+      'Eigenständiges 6-CP-Modul laut PO-Änd. 2026 (§ 8 Abs. 2 Anhang 1) bei Prof. Dr. Sebastian Lins mit neuer Prüfungsform Portfolioprüfung (Lernportfolio).',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich eigenständiges 6-CP-Modul laut PO-Änd. 2026; im älteren eCampus-Stand V-7 organisatorisch noch unter Modul 5309 („Forschung unter Anleitung“ / Prüfung 217630) geführt.',
     studentTip:
-      'Brandneues Wintersemester-Seminar bei Prof. Dr. Sebastian Lins! Gut planbare Einzeltermine statt wöchentlicher Präsenzpflicht.',
+      'Brandneues Wintersemester-Modul bei Prof. Dr. Sebastian Lins! Gut planbare Einzeltermine statt wöchentlicher Präsenzpflicht.',
     learningGoals: [
       'Sustainable Enterprise Architecture',
       'Responsible System Design',
@@ -1017,7 +1216,56 @@ export const DIT_MODULES: DitModule[] = [
       'Socio-technical Impact',
     ],
     recommendedFor: ['BWL', 'General', 'Informatik'],
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahluc1-di1',
+        day: 'Di',
+        startHour: 10,
+        endHour: 11.5,
+        startTime: '10:00',
+        endTime: '11:30',
+        room: 'R 3012 (Möncheberg 1)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-10-20'],
+        selected: true,
+      },
+      {
+        id: 'wahluc1-mi1',
+        day: 'Mi',
+        startHour: 10,
+        endHour: 12,
+        startTime: '10:00',
+        endTime: '12:00',
+        room: 'R 4314',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-04'],
+        selected: true,
+      },
+      {
+        id: 'wahluc1-mi2',
+        day: 'Mi',
+        startHour: 10,
+        endHour: 12,
+        startTime: '10:00',
+        endTime: '12:00',
+        room: 'R 0607',
+        sessionType: 'Seminar',
+        specificDates: ['2027-01-20'],
+        selected: true,
+      },
+      {
+        id: 'wahluc1-di2',
+        day: 'Di',
+        startHour: 10,
+        endHour: 11.5,
+        startTime: '10:00',
+        endTime: '11:30',
+        room: 'R 1110, SR 1 CC',
+        sessionType: 'Seminar',
+        specificDates: ['2027-02-09'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'Di 20.10. 10–11:30 (R 3012), Mi 04.11. 10–12 (R 4314), Mi 20.01. 10–12 (R 0607), Di 09.02. 10–11:30 (R 1110 CC) · Prof. S. Lins',
   },
@@ -1033,12 +1281,16 @@ export const DIT_MODULES: DitModule[] = [
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27 (nur im Wintersemester) unter Modul 5309 Forschung unter Anleitung: 5 Blocktermine zwischen Oktober 2026 und Februar 2027 (Raum nach Vereinbarung).',
-    examType: 'Seminararbeit & Präsentation (Prüfung 217630)',
+    examType: 'Lernportfolio (Portfolioprüfung: schriftliche Ausarbeitungen & Präsentationen)',
     workload: 3,
     workloadComment:
       'Forschungsorientiertes Seminar zu Vertrauen, Transparenz und Governance neuartiger Informationssysteme.',
     officialPrerequisite:
-      'Konto 3500 Masterprofil UCeDI (24 CP, Modul 5309) · Turnus: nur im Wintersemester',
+      'Konto 3500 Masterprofil UCeDI (24 CP) · § 8 Abs. 2 PO-Änd. 2026 · Empf. (nicht verpflichtend): BWL-P2 · jährlich im WiSe',
+    poChangeNote:
+      'Eigenständiges 6-CP-Modul laut PO-Änd. 2026 (§ 8 Abs. 2 Anhang 2) bei Prof. Dr. Sebastian Lins mit neuer Prüfungsform Portfolioprüfung (Lernportfolio).',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich eigenständiges 6-CP-Modul laut PO-Änd. 2026; im älteren eCampus-Stand V-7 organisatorisch noch unter Modul 5309 („Forschung unter Anleitung“ / Prüfung 217630) geführt.',
     studentTip:
       'Ideal als Vorbereitung für ein Forschungsthema im Bereich Trustworthy AI / Information Systems.',
     learningGoals: [
@@ -1048,7 +1300,56 @@ export const DIT_MODULES: DitModule[] = [
       'Empirische Bewertung',
     ],
     recommendedFor: ['General', 'Informatik', 'BWL'],
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahluc2-do',
+        day: 'Do',
+        startHour: 10,
+        endHour: 12,
+        startTime: '10:00',
+        endTime: '12:00',
+        room: 'Blocktermin (n.V.)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-10-22', '2026-12-17'],
+        selected: true,
+      },
+      {
+        id: 'wahluc2-mo1',
+        day: 'Mo',
+        startHour: 10,
+        endHour: 12,
+        startTime: '10:00',
+        endTime: '12:00',
+        room: 'Blocktermin (n.V.)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-02'],
+        selected: true,
+      },
+      {
+        id: 'wahluc2-mi',
+        day: 'Mi',
+        startHour: 10,
+        endHour: 12,
+        startTime: '10:00',
+        endTime: '12:00',
+        room: 'Blocktermin (n.V.)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-25'],
+        selected: true,
+      },
+      {
+        id: 'wahluc2-mo2',
+        day: 'Mo',
+        startHour: 13,
+        endHour: 15,
+        startTime: '13:00',
+        endTime: '15:00',
+        room: 'Blocktermin (n.V.)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-02-08'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'Do 22.10., Mo 02.11., Mi 25.11., Do 17.12. (je 10–12h) & Mo 08.02. (13–15h) · n.V.',
   },
@@ -1064,12 +1365,16 @@ export const DIT_MODULES: DitModule[] = [
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27 (in jedem Semester, Semesterferienkurs unter Modul 5309): Di 16.02.27 & Di 02.03.27 (R 1120 Kurt-Wolters 3) sowie Di 06.04.27 jeweils 10:00–16:00 Uhr bei Prof. Dr. Sebastian Lins.',
-    examType: 'Seminararbeit & Präsentation (Prüfung 217630)',
+    examType: 'Lernportfolio (Portfolioprüfung: schriftliche Ausarbeitungen & Präsentationen)',
     workload: 3,
     workloadComment:
       '180 Std. Kompakter Ferienkurs mit drei Ganztages-Blockterminen nach der regulären Vorlesungszeit.',
     officialPrerequisite:
-      'Konto 3500 Masterprofil UCeDI (24 CP, Modul 5309) · Turnus: in jedem Semester',
+      'Konto 3500 Masterprofil UCeDI (24 CP) · § 8 Abs. 2 PO-Änd. 2026 · Keine empf. Voraussetzungen · unregelmäßig (auch Ferienkurs)',
+    poChangeNote:
+      'Eigenständiges 6-CP-Modul laut PO-Änd. 2026 (§ 8 Abs. 2 Anhang 3) bei Prof. Dr. Sebastian Lins mit neuer Prüfungsform Portfolioprüfung (Lernportfolio).',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich eigenständiges 6-CP-Modul laut PO-Änd. 2026; im älteren eCampus-Stand V-7 organisatorisch noch unter Modul 5309 („Forschung unter Anleitung“ / Prüfung 217630) geführt.',
     studentTip:
       'Perfekt, um in der vorlesungsfreien Zeit (Feb–Apr) noch 6 CP ohne Überschneidung mit dem regulären Stundenplan zu sammeln!',
     learningGoals: [
@@ -1079,7 +1384,32 @@ export const DIT_MODULES: DitModule[] = [
       'Wissenschaftliche Präsentation',
     ],
     recommendedFor: ['General', 'BWL', 'Informatik'],
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahluc3-r1120',
+        day: 'Di',
+        startHour: 10,
+        endHour: 16,
+        startTime: '10:00',
+        endTime: '16:00',
+        room: 'R 1120 (Kurt-Wolters 3 · Ferienkurs)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-02-16', '2027-03-02'],
+        selected: true,
+      },
+      {
+        id: 'wahluc3-apr',
+        day: 'Di',
+        startHour: 10,
+        endHour: 16,
+        startTime: '10:00',
+        endTime: '16:00',
+        room: 'Ferienkurs (Raum fehlt)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-04-06'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'Ferienkurs: Di 16.02.27, Di 02.03.27 (R 1120 Kurt-Wolters 3) & Di 06.04.27 je 10:00–16:00 Uhr · Prof. S. Lins',
   },
@@ -1120,6 +1450,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'HS 3 (R 1135 CC) / R 3012',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-20',
+        endDate: '2027-02-09',
       },
     ],
     realScheduleLabel:
@@ -1163,6 +1495,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '18:00',
         room: 'Möncheberg 1, R 4003 (CEM)',
         sessionType: 'Seminar',
+        startDate: '2026-10-19',
+        endDate: '2027-02-08',
         selected: true,
       },
       {
@@ -1174,6 +1508,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '16:00',
         room: 'R 1110, SR 1 CC (Brand Mgmt)',
         sessionType: 'Seminar',
+        startDate: '2026-10-23',
+        endDate: '2027-02-12',
         selected: false,
       },
     ],
@@ -1216,6 +1552,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '18:00',
         room: 'HS 3 (R 1135 CC)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-15',
+        endDate: '2027-02-11',
       },
     ],
     realScheduleLabel:
@@ -1247,7 +1585,80 @@ export const DIT_MODULES: DitModule[] = [
       'Neuproduktentwicklung',
     ],
     recommendedFor: ['Startup', 'BWL'],
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahl31-dec',
+        day: 'Mo',
+        startHour: 12,
+        endHour: 16,
+        startTime: '12:00',
+        endTime: '16:00',
+        room: 'R 2304 (Diagonale 12 · KI Innovation)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-12-14'],
+        selected: true,
+      },
+      {
+        id: 'wahl31-mar-mo',
+        day: 'Mo',
+        startHour: 8,
+        endHour: 18,
+        startTime: '08:00',
+        endTime: '18:00',
+        room: 'R 4003 (Möncheberg 1 · Block)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-03-22'],
+        selected: true,
+      },
+      {
+        id: 'wahl31-mar-di',
+        day: 'Di',
+        startHour: 8,
+        endHour: 18,
+        startTime: '08:00',
+        endTime: '18:00',
+        room: 'R 4003 (Möncheberg 1 · Block)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-03-23'],
+        selected: true,
+      },
+      {
+        id: 'wahl31-mar-mi',
+        day: 'Mi',
+        startHour: 8,
+        endHour: 18,
+        startTime: '08:00',
+        endTime: '18:00',
+        room: 'R 4003 (Möncheberg 1 · Block)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-03-24'],
+        selected: true,
+      },
+      {
+        id: 'wahl31-mar-do',
+        day: 'Do',
+        startHour: 8,
+        endHour: 18,
+        startTime: '08:00',
+        endTime: '18:00',
+        room: 'R 4003 (Möncheberg 1 · Block)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-03-25'],
+        selected: true,
+      },
+      {
+        id: 'wahl31-mar-fr',
+        day: 'Fr',
+        startHour: 8,
+        endHour: 18,
+        startTime: '08:00',
+        endTime: '18:00',
+        room: 'R 4003 (Möncheberg 1 · Block)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-03-26'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'TIME-Projektseminar: noch keine Termine geplant · „KI als Innovationstreiber“: Mo 14.12. 12–16h (R 2304) + Block 22.–26.03.27 (R 4003)',
     customExamDateRoom:
@@ -1262,6 +1673,13 @@ export const DIT_MODULES: DitModule[] = [
     cp: 6,
     area: 'Profil DITraM',
     language: 'Deutsch',
+    isDiscontinued: true,
+    discontinuedNote:
+      'Dieses Modul wird laut Erste Änderungsordnung 2026 (§ 8 Abs. 2) nicht mehr angeboten.',
+    poChangeNote:
+      'Durch PO-Änd. 2026 (§ 8 Abs. 2) mit Hinweis „(wird nicht mehr angeboten)“ gestrichen (gilt ab WiSe 2026/27 auch für bereits Immatrikulierte).',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich durch PO-Änd. 2026 gestrichen; im älteren eCampus-Stand V-7 (Konto 3400) steht Modul 3360 noch verknüpft mit GenAI / Prüfung 2030052.',
     ecampusLanguageMismatch: false,
     languageNote:
       'Wichtiger eCampus-Unterschied: Eine eigenständige Vorlesung „Digital Business“ findet im WiSe 26/27 NICHT statt! Unter Modul 3360 ist „GenAI für Produktinnovationen und Prototyping“ (Block 24.–25.10., 24.11., 15.12., 12.01.) verknüpft; Prüfung 2030052 deckt 5 Wahl-Alternativen ab.',
@@ -1279,7 +1697,32 @@ export const DIT_MODULES: DitModule[] = [
       'Digitale Geschäftsprozesse',
     ],
     recommendedFor: ['BWL', 'General', 'Startup'],
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahl34-genai-1',
+        day: 'Di',
+        startHour: 9,
+        endHour: 12,
+        startTime: '09:00',
+        endTime: '12:00',
+        room: 'GenAI Prototyping (Block)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-24', '2026-12-15'],
+        selected: true,
+      },
+      {
+        id: 'wahl34-genai-2',
+        day: 'Di',
+        startHour: 14,
+        endHour: 17,
+        startTime: '14:00',
+        endTime: '17:00',
+        room: 'GenAI Prototyping (Block)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-01-12'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'Keine klassische VL „Digital Business“ im WiSe 26/27! Verknüpft: GenAI (24.–25.10. 10–17h; 24.11./15.12. 09–12h; 12.01. 14–17h)',
     customExamDateRoom:
@@ -1312,7 +1755,56 @@ export const DIT_MODULES: DitModule[] = [
     ],
     recommendedFor: ['Informatik', 'BWL'],
     isTricky: true,
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahl36-di',
+        day: 'Di',
+        startHour: 10,
+        endHour: 16,
+        startTime: '10:00',
+        endTime: '16:00',
+        room: 'Blocktermin (C. Reh)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-03'],
+        selected: true,
+      },
+      {
+        id: 'wahl36-fr1',
+        day: 'Fr',
+        startHour: 10,
+        endHour: 16,
+        startTime: '10:00',
+        endTime: '16:00',
+        room: 'R 1111, SR 2 CC',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-06'],
+        selected: true,
+      },
+      {
+        id: 'wahl36-fr2',
+        day: 'Fr',
+        startHour: 10,
+        endHour: 18,
+        startTime: '10:00',
+        endTime: '18:00',
+        room: 'Blocktermin (C. Reh)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-20'],
+        selected: true,
+      },
+      {
+        id: 'wahl36-fr3',
+        day: 'Fr',
+        startHour: 10,
+        endHour: 18,
+        startTime: '10:00',
+        endTime: '18:00',
+        room: 'R 2215 (Möncheberg 7)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-12-04', '2027-01-29'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'Blocktermine (C. Reh): 03.11., 06.11. (10–16h R 1111 CC), 20.11., 04.12., 29.01.27 (10–18h R 2215 Möncheberg 7)',
     customExamDateRoom:
@@ -1344,7 +1836,44 @@ export const DIT_MODULES: DitModule[] = [
       'Regulierung & Governance',
     ],
     recommendedFor: ['General', 'BWL'],
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahl37-cc',
+        day: 'Fr',
+        startHour: 10,
+        endHour: 16,
+        startTime: '10:00',
+        endTime: '16:00',
+        room: 'R 1111, SR 2 CC',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-06', '2026-11-27', '2027-02-05'],
+        selected: true,
+      },
+      {
+        id: 'wahl37-ab10',
+        day: 'Fr',
+        startHour: 10,
+        endHour: 16,
+        startTime: '10:00',
+        endTime: '16:00',
+        room: 'R 1215 (Arnold-Bode 10)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-01-15'],
+        selected: true,
+      },
+      {
+        id: 'wahl37-fin',
+        day: 'Fr',
+        startHour: 16,
+        endHour: 17.5,
+        startTime: '16:00',
+        endTime: '17:30',
+        room: 'E-Assessmentcenter (Abschluss)',
+        sessionType: 'Seminar',
+        specificDates: ['2027-02-19'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'Block: Fr 06.11., 27.11. (R 1111 CC), 15.01. (R 1215 AB 10), 05.02. (R 1111 CC) 10–16h · 19.02. 16–17:30h',
     customExamDateRoom:
@@ -1387,6 +1916,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '18:00',
         room: 'HS 1 (R -1139 CC)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-20',
+        endDate: '2027-02-09',
         selected: true,
       },
       {
@@ -1398,6 +1929,9 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '10:00',
         room: 'Ü PG 1 (ab 12.11. · E. Kirchner/P. Hein)',
         sessionType: 'Übung',
+        startDate: '2026-11-12',
+        endDate: '2027-02-11',
+        excludedDates: ['2027-02-04'],
         selected: true,
       },
       {
@@ -1409,7 +1943,22 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'Ü PG 2 (ab 12.11. · E. Kirchner/P. Hein)',
         sessionType: 'Übung',
+        startDate: '2026-11-12',
+        endDate: '2027-02-11',
+        excludedDates: ['2027-02-04'],
         selected: false,
+      },
+      {
+        id: 'wahl21-ue-block',
+        day: 'Do',
+        startHour: 8,
+        endHour: 12,
+        startTime: '08:00',
+        endTime: '12:00',
+        room: 'Ü Abschluss (PG 1 & 2 · 04.02.)',
+        sessionType: 'Übung',
+        specificDates: ['2027-02-04'],
+        selected: true,
       },
     ],
     realScheduleLabel:
@@ -1452,6 +2001,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'Raum fehlt (Prof. T. Braun)',
         sessionType: 'Seminar',
+        startDate: '2026-10-27',
+        endDate: '2027-02-09',
       },
     ],
     realScheduleLabel:
@@ -1490,8 +2041,23 @@ export const DIT_MODULES: DitModule[] = [
         endHour: 12,
         startTime: '10:00',
         endTime: '12:00',
-        room: 'Raum fehlt (+ Block 12.11./14.01.)',
+        room: 'Raum fehlt',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-21',
+        endDate: '2027-02-10',
+        selected: true,
+      },
+      {
+        id: 'wahl27-block',
+        day: 'Do',
+        startHour: 8,
+        endHour: 16,
+        startTime: '08:00',
+        endTime: '16:00',
+        room: 'Blocktermin (Prof. T. Braun)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-11-12', '2027-01-14'],
+        selected: true,
       },
     ],
     realScheduleLabel:
@@ -1533,6 +2099,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'R 1124, SR 6 CC (Org. Theories · Prof. Oll)',
         sessionType: 'Seminar',
+        startDate: '2026-10-21',
+        endDate: '2027-02-10',
         selected: true,
       },
       {
@@ -1544,6 +2112,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'Supply Chains (Prof. Seuring-Stella)',
         sessionType: 'Seminar',
+        startDate: '2026-10-21',
+        endDate: '2027-02-10',
         selected: false,
       },
     ],
@@ -1560,6 +2130,7 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Labor Grand Challenges of Machine Learning (Modul 2418 · Inform-4080-V1)',
     cp: 6,
     area: 'Informatik (WP)',
+    secondaryAreas: ['Profil CIDA'],
     language: 'Deutsch (EN-Literatur)',
     ecampusLanguageMismatch: false,
     languageNote:
@@ -1592,6 +2163,7 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Labor Qualitative Datenanalyse (Modul 2421 · Inform-4070-V1)',
     cp: 6,
     area: 'Informatik (WP)',
+    secondaryAreas: ['Profil CIDA'],
     language: 'Deutsch (EN-Literatur)',
     ecampusLanguageMismatch: false,
     languageNote:
@@ -1626,6 +2198,8 @@ export const DIT_MODULES: DitModule[] = [
     cp: 3,
     area: 'Profil DITraM',
     language: 'Deutsch',
+    legalVsEcampusDiscrepancy:
+      'FPO 2025 / PO-Änd. 2026 weist 6 CP aus; eCampus V-7 Konto 3400 listet Modul 5405 derzeit nur mit 3 CP.',
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27 (in jedem Semester): Auftakttermin Mo 19.10.26, 11:00–13:00 Uhr, danach Termine nach Vereinbarung bei Prof. Dr.-Ing. Sigrid Wenzel & Nicolas Wittine (im eCampus Konto 3400 mit 3 CP ausgewiesen).',
@@ -1642,7 +2216,20 @@ export const DIT_MODULES: DitModule[] = [
       'Praxispräsentation',
     ],
     recommendedFor: ['General', 'BWL'],
-    schedule: [],
+    schedule: [
+      {
+        id: 'wahl28-kickoff',
+        day: 'Mo',
+        startHour: 11,
+        endHour: 13,
+        startTime: '11:00',
+        endTime: '13:00',
+        room: 'Auftakt (danach n.V.)',
+        sessionType: 'Seminar',
+        specificDates: ['2026-10-19'],
+        selected: true,
+      },
+    ],
     realScheduleLabel:
       'Auftakt Mo 19.10.26, 11:00–13:00 Uhr · danach n.V. · Prof. S. Wenzel / N. Wittine',
   },
@@ -1681,12 +2268,16 @@ export const DIT_MODULES: DitModule[] = [
     id: 'wahl-5303',
     semester: 'wise2627',
     code: 'WAHL-5303',
-    title: 'Vorbereitungsseminar Masterarbeit, Wirtschaftsinformatik und Systementwicklung',
+    title: 'Vorbereitungsseminar Masterarbeit im Bereich Wirtschaftsinformatik',
     ecampusTitle:
       'Vorbereitungsseminar Masterarbeit, Wirtschaftsinformatik und Systementwicklung (Modul 5303 · inkl. SCM-006 Research Methods for Business)',
     cp: 6,
     area: 'Profil UCeDI',
     language: 'Englisch',
+    poChangeNote:
+      'Modultitel durch Erste Änderungsordnung 2026 (§ 8 Abs. 2) auf „Vorbereitungsseminar Masterarbeit im Bereich Wirtschaftsinformatik“ aktualisiert.',
+    legalVsEcampusDiscrepancy:
+      'PO-Änd. 2026 verwendet den aktualisierten Titel; im älteren eCampus-Stand V-7 steht noch der frühere Titel inkl. verknüpfter LV „Research Methods for Business“.',
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27 (Konto 3500 UCeDI): Für WiWi-7380-V1 sind noch keine Einzeltermine geplant; die im Modul verknüpfte Vorlesung SCM - 006 „Research Methods for Business“ findet wöchentlich Mi 21.10.26–10.02.27, 08:00–12:00 Uhr in R 0404 (Arnold-Bode 2) bei Prof. Dr. Stefan Seuring-Stella statt.',
@@ -1714,6 +2305,8 @@ export const DIT_MODULES: DitModule[] = [
         endTime: '12:00',
         room: 'Arnold-Bode 2, R 0404 (Research Methods)',
         sessionType: 'Vorlesung',
+        startDate: '2026-10-21',
+        endDate: '2027-02-10',
         selected: true,
       },
     ],
@@ -1742,7 +2335,7 @@ export const DIT_MODULES: DitModule[] = [
     workloadComment:
       '9 CP Zusatzleistung (ca. 270 Std.). Für BWL-Absolventen ohne Informatik-Credit-Nachweis häufige Auflage.',
     officialPrerequisite:
-      'Auflage gemäß § 6 FPO (max. 12 CP Informatik). Muss bis zur Anmeldung der Masterarbeit bestanden sein; Note zählt nicht in den Master-Schnitt.',
+      'Auflage gemäß § 6 Abs. 4 PO-Änd. 2026 (mind. 12 CP Informatik aus B.Sc. Wirtschaftsinformatik Sem. 1–3; Auflagen max. 30 CP gesamt). Muss bis zur Anmeldung der Masterarbeit bestanden sein; Note zählt nicht in den Master-Schnitt.',
     studentTip:
       'Bei Auflagen zählt jede Prüfung manuell über das Prüfungsamt (eCampus-Anmeldung wird vorbereitet). Früh im 1. Semester angehen!',
     learningGoals: [
@@ -1771,7 +2364,7 @@ export const DIT_MODULES: DitModule[] = [
     workloadComment:
       'Praktisches Programmieren & UML/Datenmodellierung – sehr hilfreich vor Informatik-Wahlpflichtmodulen.',
     officialPrerequisite:
-      'Auflage gemäß § 6 FPO (max. 12 CP Informatik). Nachweis bis Anmeldung der Masterarbeit.',
+      'Auflage gemäß § 6 Abs. 4 PO-Änd. 2026 (mind. 12 CP Informatik aus B.Sc. Wirtschaftsinformatik Sem. 1–3). Nachweis bis Anmeldung der Masterarbeit.',
     studentTip:
       'Wer diese Auflage hat, sollte sie vor Pattern Recognition / Deep Learning erledigen, damit die Coding-Praxis sitzt.',
     learningGoals: [
@@ -1800,7 +2393,7 @@ export const DIT_MODULES: DitModule[] = [
     workloadComment:
       'Relationale Datenmodelle, SQL und Normalformen – klar abgegrenzter und gut lernbarer Stoff.',
     officialPrerequisite:
-      'Auflage gemäß § 6 FPO (Informatik). Bis zur Anmeldung der Masterarbeit nachzuholen.',
+      'Auflage gemäß § 6 Abs. 4 PO-Änd. 2026 (mind. 12 CP Informatik aus B.Sc. Wirtschaftsinformatik Sem. 1–3). Bis zur Anmeldung der Masterarbeit nachzuholen.',
     studentTip:
       'Gute Einstiegsauflage neben dem 1. Mastersemester; SQL-Übungen direkt aktiv mitbearbeiten.',
     learningGoals: [
@@ -2064,6 +2657,7 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Labor Deep Learning (Modul 2310 · Informatik WP / CIDA)',
     cp: 6,
     area: 'Profil CIDA',
+    secondaryAreas: ['Informatik (WP)'],
     language: 'Englisch',
     ecampusLanguageMismatch: false,
     languageNote:
@@ -2125,6 +2719,7 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Pattern Recognition and Machine Learning II (Modul 2427)',
     cp: 6,
     area: 'Informatik (WP)',
+    secondaryAreas: ['Profil CIDA'],
     language: 'Englisch',
     ecampusLanguageMismatch: false,
     languageNote: 'VLmP (2 SWS) + Ü (2 SWS) komplett auf Englisch (im WiSe 26/27 keine Termine).',
@@ -2183,8 +2778,11 @@ export const DIT_MODULES: DitModule[] = [
     title: 'Computing & Society',
     ecampusTitle: 'Computing & Society (Modul 2444 · Konto 3400 Profil DITraM)',
     cp: 6,
-    area: 'Profil DITraM',
+    area: 'Informatik (WP)',
+    secondaryAreas: ['Profil CIDA'],
     language: 'Englisch',
+    legalVsEcampusDiscrepancy:
+      'FPO 2025 / PO-Änd. 2026 verortet das Modul primär in Informatik (WP) / Profil CIDA; im älteren eCampus-Stand V-7 ist Modul 2444 abweichend Konto 3400 (DITraM) zugeordnet.',
     ecampusLanguageMismatch: false,
     languageNote:
       'VLmP (2 SWS) + Ü (2 SWS) auf Englisch (jedes 2. Semester, im WiSe 26/27 keine Termine).',
@@ -2192,9 +2790,10 @@ export const DIT_MODULES: DitModule[] = [
     workload: 3,
     workloadComment:
       '180h (60h Präsenz + 120h Selbststudium). Interdisziplinäre Textarbeit zu Ethik, Politik und Gesellschaft der IT.',
-    officialPrerequisite: 'Konto 3400 Masterprofil DITraM (24 CP) — laut eCampus nicht in Informatik WP/CIDA.',
+    officialPrerequisite:
+      'Konto 3200 Informatik (WP) bzw. Profil CIDA gemäß FPO/PO-Änd. 2026 (in eCampus V-7 abweichend Konto 3400 DITraM).',
     studentTip:
-      'Toller interdisziplinärer Blick über den Tellerrand – im eCampus ausschließlich im Profil DITraM (Konto 3400) verortet.',
+      'Toller interdisziplinärer Blick über den Tellerrand – rechtlich Informatik (WP)/CIDA, in eCampus V-7 aktuell im Profil DITraM (Konto 3400) verbucht.',
     learningGoals: [
       'Kulturelle & politische IT-Kontexte',
       'Verantwortungsvolle Technikgestaltung',
@@ -2213,6 +2812,7 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Soziale Netzwerkanalyse (Modul 2429 · Informatik WP / CIDA)',
     cp: 6,
     area: 'Informatik (WP)',
+    secondaryAreas: ['Profil CIDA'],
     language: 'Deutsch (EN-Literatur)',
     ecampusLanguageMismatch: false,
     languageNote:
@@ -2275,6 +2875,13 @@ export const DIT_MODULES: DitModule[] = [
     cp: 6,
     area: 'Profil DITraM',
     language: 'Englisch',
+    isDiscontinued: true,
+    discontinuedNote:
+      'Dieses Modul wird laut Erste Änderungsordnung 2026 (§ 8 Abs. 2) nicht mehr angeboten.',
+    poChangeNote:
+      'Durch PO-Änd. 2026 (§ 8 Abs. 2) mit Hinweis „(wird nicht mehr angeboten)“ gestrichen.',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich durch PO-Änd. 2026 gestrichen; eCampus V-7 führt im WiSe 26/27 nur noch den Klausurtermin 217640 (Do 18.02.27).',
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus WiSe 26/27: Keine eigenen Vorlesungstermine hinterlegt, aber Prüfungstermin 217640 („Internet Economics / Intermediate Public Economics“) am Do 18.02.27.',
@@ -2330,11 +2937,14 @@ export const DIT_MODULES: DitModule[] = [
     id: 'wahl-44',
     semester: 'alle',
     code: 'WAHL-44',
-    title: 'Mensch-Maschine-Systeme 2',
+    title: 'Mensch-Maschine-Systeme 2 (mit Seminarteil)',
     ecampusTitle: 'Mensch-Maschine-Systeme 2 (Modul 8099 · 3 CP · Konto 3500 UCeDI)',
     cp: 3,
     area: 'Profil UCeDI',
     language: 'Deutsch',
+    poChangeNote: 'Modultitel durch Erste Änderungsordnung 2026 ergänzt („mit Seminarteil“).',
+    legalVsEcampusDiscrepancy:
+      'PO-Änd. 2026 führt den Titel „Mensch-Maschine-Systeme 2 (mit Seminarteil)“; eCampus V-7 zeigt noch „8099 Mensch-Maschine-Systeme 2“.',
     ecampusLanguageMismatch: false,
     languageNote:
       'eCampus Turnus: nur im Sommersemester (keine WiSe-26/27-Vorlesung), aber aktiver WiSe-Prüfungstermin 102009 am Do 25.02.27.',
@@ -2364,6 +2974,7 @@ export const DIT_MODULES: DitModule[] = [
     ecampusTitle: 'Labor Netzwerke (Modul 2420 · Informatik WP / CIDA)',
     cp: 6,
     area: 'Profil CIDA',
+    secondaryAreas: ['Informatik (WP)'],
     language: 'Deutsch (EN-Literatur)',
     ecampusLanguageMismatch: false,
     languageNote:
@@ -2386,6 +2997,154 @@ export const DIT_MODULES: DitModule[] = [
     schedule: [],
     realScheduleLabel: 'Regulär im SoSe (im WiSe 26/27 keine Termine)',
   },
+  {
+    id: 'wahl-6',
+    semester: 'sose27',
+    code: 'WAHL-6',
+    title: 'Temporal and Spatial Data Mining',
+    ecampusTitle: 'Temporal and Spatial Data Mining (Modul 2408 · Informatik WP)',
+    cp: 6,
+    area: 'Informatik (WP)',
+    language: 'Deutsch (EN-Literatur)',
+    isDiscontinued: true,
+    discontinuedNote:
+      'Dieses Modul wird laut Erste Änderungsordnung 2026 (§ 8 Abs. 2) nicht mehr angeboten.',
+    poChangeNote:
+      'Durch PO-Änd. 2026 (§ 8 Abs. 2) mit Hinweis „(wird nicht mehr angeboten)“ gestrichen.',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich durch PO-Änd. 2026 gestrichen; im eCampus-Stand V-7 (Konto 3200) noch gelistet, aber ohne WiSe-26/27-Termine.',
+    ecampusLanguageMismatch: false,
+    languageNote: 'Wird gemäß PO-Änd. 2026 nicht mehr angeboten.',
+    examType: 'Klausur oder mündliche Prüfung (historisch)',
+    workload: 3,
+    workloadComment: '180 Std. Zeitreihen- und Geodaten-Mining (Modul gestrichen).',
+    officialPrerequisite: 'Laut PO-Änd. 2026 gestrichen (nicht mehr wählbar).',
+    studentTip:
+      'Hinweis: Dieses Modul wird laut Änderungsordnung 2026 nicht mehr angeboten — wähle alternativ z. B. PRML I oder Begriffliche Datenanalyse.',
+    learningGoals: ['Zeitreihen-Analyse', 'Räumliches Data Mining'],
+    recommendedFor: ['Informatik'],
+    schedule: [],
+    realScheduleLabel: 'Gestrichen (PO-Änd. 2026 · keine Termine)',
+  },
+  {
+    id: 'wahl-12',
+    semester: 'sose27',
+    code: 'WAHL-12',
+    title: 'Labor Intelligent Robots',
+    ecampusTitle: 'Labor Intelligent Robots (Modul 2311 · Informatik WP / CIDA)',
+    cp: 6,
+    area: 'Informatik (WP)',
+    secondaryAreas: ['Profil CIDA'],
+    language: 'Deutsch (EN-Literatur)',
+    isDiscontinued: true,
+    discontinuedNote:
+      'Dieses Modul wird laut Erste Änderungsordnung 2026 (§ 8 Abs. 2) nicht mehr angeboten.',
+    poChangeNote:
+      'Durch PO-Änd. 2026 (§ 8 Abs. 2) mit Hinweis „(wird nicht mehr angeboten)“ gestrichen.',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich durch PO-Änd. 2026 gestrichen; im eCampus-Stand V-7 ohne WiSe-26/27-Termine.',
+    ecampusLanguageMismatch: false,
+    languageNote: 'Wird gemäß PO-Änd. 2026 nicht mehr angeboten.',
+    examType: 'Praktikumsaufgaben / mündliche Prüfung (historisch)',
+    workload: 3,
+    workloadComment: '180 Std. Robotik-Labor (Modul gestrichen).',
+    officialPrerequisite: 'Laut PO-Änd. 2026 gestrichen (nicht mehr wählbar).',
+    studentTip:
+      'Hinweis: Dieses Modul wird laut Änderungsordnung 2026 nicht mehr angeboten — prüfe stattdessen andere Informatik-/CIDA-Labore.',
+    learningGoals: ['Intelligente Robotik', 'Steuerungssysteme'],
+    recommendedFor: ['Informatik'],
+    schedule: [],
+    realScheduleLabel: 'Gestrichen (PO-Änd. 2026 · keine Termine)',
+  },
+  {
+    id: 'wahl-18',
+    semester: 'sose27',
+    code: 'WAHL-18',
+    title: 'Softwarequalität (Bachelor Informatik 2026)',
+    ecampusTitle: 'Softwarequalität (Modul 2433 · Konto 3200 Informatik WP)',
+    cp: 6,
+    area: 'Informatik (WP)',
+    language: 'Deutsch',
+    poChangeNote:
+      'Durch Erste Änderungsordnung 2026 umbenannt/aktualisiert in „Softwarequalität (Bachelor Informatik 2026)“.',
+    legalVsEcampusDiscrepancy:
+      'PO-Änd. 2026 führt das Modul als „Softwarequalität (Bachelor Informatik 2026)“; eCampus V-7 zeigt noch „2433 Softwarequalität“ (ohne WiSe-26/27-Termine).',
+    ecampusLanguageMismatch: false,
+    languageNote: 'Regulär im Sommersemester (im WiSe 26/27 keine Termine in eCampus).',
+    examType: 'Klausur oder mündliche Prüfung',
+    workload: 3,
+    workloadComment: '180 Std. Software-Testen, Qualitätsmetriken und Qualitätssicherung.',
+    officialPrerequisite: 'Konto 3200 Informatik (WP, nicht in Profil CIDA).',
+    studentTip:
+      'Aktualisierter Modultitel durch die Änderungsordnung 2026 („Bachelor Informatik 2026“). Im WiSe 26/27 nicht aktiv, regulär fürs SoSe einplanen.',
+    learningGoals: [
+      'Software-Testverfahren',
+      'Qualitätsmetriken',
+      'Statische & dynamische Analyse',
+      'Qualitätsmanagement',
+    ],
+    recommendedFor: ['Informatik', 'General'],
+    schedule: [],
+    realScheduleLabel: 'Regulär im SoSe (im WiSe 26/27 keine Termine)',
+  },
+  {
+    id: 'wahl-20',
+    semester: 'sose27',
+    code: 'WAHL-20',
+    title: 'Decision support tools in sustainability management',
+    ecampusTitle: 'Decision support tools in sustainability management (Modul 3225 · Konto 3400 DITraM)',
+    cp: 6,
+    area: 'Profil DITraM',
+    language: 'Englisch',
+    isDiscontinued: true,
+    discontinuedNote:
+      'Dieses Modul wird laut Erste Änderungsordnung 2026 (§ 8 Abs. 2) nicht mehr angeboten.',
+    poChangeNote:
+      'Durch PO-Änd. 2026 (§ 8 Abs. 2) mit Hinweis „(wird nicht mehr angeboten)“ gestrichen.',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich durch PO-Änd. 2026 gestrichen; im eCampus-Stand V-7 noch unter Konto 3400 ohne WiSe-26/27-Termine gelistet.',
+    ecampusLanguageMismatch: false,
+    languageNote: 'Wird gemäß PO-Änd. 2026 nicht mehr angeboten.',
+    examType: 'Hausarbeit / Präsentation (historisch)',
+    workload: 3,
+    workloadComment: '180 Std. Nachhaltige Entscheidungsunterstützung (Modul gestrichen).',
+    officialPrerequisite: 'Laut PO-Änd. 2026 gestrichen (nicht mehr wählbar).',
+    studentTip:
+      'Dieses Modul wird nicht mehr angeboten. Für Nachhaltigkeit + Datenanalyse steht „Analytics for Sustainable Marketing“ (WAHL-SUSM) nun auch in DITraM zur Verfügung!',
+    learningGoals: ['Sustainability Decision Support', 'Multikriterielle Bewertung'],
+    recommendedFor: ['BWL'],
+    schedule: [],
+    realScheduleLabel: 'Gestrichen (PO-Änd. 2026 · keine Termine)',
+  },
+  {
+    id: 'wahl-23',
+    semester: 'sose27',
+    code: 'WAHL-23',
+    title: 'Strategic Project Management',
+    ecampusTitle: 'Strategic Project Management (Modul 8080 · MaschB-1540-M · Konto 3400 DITraM)',
+    cp: 3,
+    area: 'Profil DITraM',
+    language: 'Englisch',
+    isDiscontinued: true,
+    discontinuedNote:
+      'Dieses Modul wird laut Erste Änderungsordnung 2026 (§ 8 Abs. 2) nicht mehr angeboten.',
+    poChangeNote:
+      'Durch PO-Änd. 2026 (§ 8 Abs. 2) mit Hinweis „(wird nicht mehr angeboten)“ gestrichen.',
+    legalVsEcampusDiscrepancy:
+      'Rechtlich durch PO-Änd. 2026 gestrichen; im eCampus-Stand V-7 noch ohne WiSe-26/27-Termine geführt.',
+    ecampusLanguageMismatch: false,
+    languageNote: 'Wird gemäß PO-Änd. 2026 nicht mehr angeboten.',
+    examType: 'Klausur / Projektarbeit (historisch)',
+    workload: 2,
+    workloadComment: '90 Std. (3 CP) Strategisches Projektmanagement (Modul gestrichen).',
+    officialPrerequisite: 'Laut PO-Änd. 2026 gestrichen (nicht mehr wählbar).',
+    studentTip:
+      'Hinweis: Strategic Project Management wurde mit der Änderungsordnung 2026 gestrichen. Nutze im Projektmanagement alternativ WAHL-21, WAHL-25 oder WAHL-27.',
+    learningGoals: ['Strategisches Projektmanagement', 'Portfolio-Steuerung'],
+    recommendedFor: ['BWL', 'Startup'],
+    schedule: [],
+    realScheduleLabel: 'Gestrichen (PO-Änd. 2026 · keine Termine)',
+  },
 
   // ========================
   // Studienweite Pflichtbereiche (Schlüsselkompetenzen, Projektseminar, Masterarbeit)
@@ -2407,9 +3166,11 @@ export const DIT_MODULES: DitModule[] = [
     workloadComment:
       '6 CP Pflichtanteil (laut FPO bis 360 Std. Rahmen / 1 CP pro 30 Std. Praktikum). Sehr flexibel über Semester 1–3 einbringbar.',
     officialPrerequisite:
-      'Pflichtbereich Schlüsselkompetenzen (6 CP) gemäß § 8 Abs. 4 FPO · Anmeldung i. d. R. über das Prüfungsamt',
+      'Pflichtbereich Schlüsselkompetenzen (6 CP) gemäß § 8 Abs. 4 FPO i.V.m. PO-Änd. 2026 · Keine Schwerpunkte aus Wirtschaftswissenschaften, Wirtschaftsinformatik oder Informatik',
+    poChangeNote:
+      'Präzisierung durch PO-Änd. 2026: Leistungen aus Lehrveranstaltungen der Universität Kassel sind zulässig, sofern sie keine Inhalte aus Wirtschaftswissenschaften, Wirtschaftsinformatik oder Informatik zum Schwerpunkt haben.',
     studentTip:
-      'Nutze ISZ-Sprachkurse, ehrenamtliches Engagement, Auslandsleistungen oder ein fachbezogenes Vorpraktikum (bis 180 Std. = 6 CP ohne Praxisbericht!).',
+      'Nutze ISZ-Sprachkurse, ehrenamtliches Engagement, Auslandsleistungen oder ein fachbezogenes Vorpraktikum (bis 180 Std. = 6 CP ohne Praxisbericht). Achtung: Keine Kurse mit WiWi-, WI- oder Informatik-Schwerpunkt!',
     learningGoals: [
       'Kommunikations- & Sprachkompetenz',
       'Organisations- & Methodenkompetenz',
@@ -2431,12 +3192,14 @@ export const DIT_MODULES: DitModule[] = [
     ecampusLanguageMismatch: false,
     languageNote:
       'Wird passend zum gewählten Masterprofil (DITraM, UCeDI oder CIDA) absolviert – häufig als 12-CP-Seminar oder zwei 6-CP-Kurse.',
-    examType: 'Präsentation mit schriftlicher Ausarbeitung oder Hausarbeit (Forschungsbericht)',
+    examType: 'Präsentation (ca. 20 Min.) mit schriftlicher Ausarbeitung (12–32 S.) oder Hausarbeit (20–40 S.)',
     workload: 4,
     workloadComment:
       '360 Std. Gesamtaufwand (20 Std. Kontaktstudium + 340 Std. Selbststudium). Hoher eigenständiger Forschungsanteil.',
     officialPrerequisite:
       'Pflichtmodul im Masterprofil (12 CP) · Voraussetzung: Nachweis von mindestens 30 Credits im Masterstudium',
+    poChangeNote:
+      'Prüfungsleistungen durch Erste Änderungsordnung 2026 präzisiert: Präsentation (ca. 20 Min.) mit Ausarbeitung (12–32 Seiten) oder Hausarbeit (20–40 Seiten).',
     studentTip:
       'Ideale Vorbereitung auf die Masterarbeit im 3. Semester – am besten direkt an dem Fachgebiet belegen, an dem du später auch deine Thesis schreiben möchtest.',
     learningGoals: [
@@ -2496,6 +3259,18 @@ export const PRESET_30_CP_BY_SEMESTER: Record<SemesterId, string[]> = {
 
 export const EXAM_EVENTS: ExamEvent[] = [
   {
+    id: 'ev-exam-wip1-d1',
+    semester: 'wise2627',
+    dateISO: '2026-12-09',
+    dateLabel: '09.12.2026 (Mi)',
+    title: 'Abgabe Deliverables 1: Ideenkonzept + Werteszenario & Unternehmensanalyse (DEM)',
+    moduleCode: 'WI-P1',
+    moduleId: 'wi-p1',
+    category: 'Abgabe',
+    locationOrSystem: 'Moodle (PW: WI20xDEM26) · vor VL am Do 10.12.',
+    urgency: 'hoch',
+  },
+  {
     id: 'ev-exam-wahl59',
     semester: 'wise2627',
     dateISO: '2026-12-09',
@@ -2520,6 +3295,30 @@ export const EXAM_EVENTS: ExamEvent[] = [
     urgency: 'hoch',
   },
   {
+    id: 'ev-exam-wip1-d2',
+    semester: 'wise2627',
+    dateISO: '2027-01-13',
+    dateLabel: '13.01.2027 (Mi)',
+    title: 'Abgabe Deliverables 2: Interviews, Prototyp V1, Personas & User Stories (DEM)',
+    moduleCode: 'WI-P1',
+    moduleId: 'wi-p1',
+    category: 'Abgabe',
+    locationOrSystem: 'Moodle (PW: WI20xDEM26) · vor Workshop am Do 14.01.',
+    urgency: 'hoch',
+  },
+  {
+    id: 'ev-exam-wip1-d3',
+    semester: 'wise2627',
+    dateISO: '2027-01-27',
+    dateLabel: '27.01.2027 (Mi)',
+    title: 'Abgabe Deliverables 3: BMC, BPMN, Service Scorecard & KANO-Modell (DEM)',
+    moduleCode: 'WI-P1',
+    moduleId: 'wi-p1',
+    category: 'Abgabe',
+    locationOrSystem: 'Moodle (PW: WI20xDEM26) · vor Review am Do 28.01.',
+    urgency: 'hoch',
+  },
+  {
     id: 'ev-exam-wahl49-verh',
     semester: 'wise2627',
     dateISO: '2027-01-27',
@@ -2529,6 +3328,18 @@ export const EXAM_EVENTS: ExamEvent[] = [
     moduleId: 'wahl-49',
     category: 'Klausur',
     locationOrSystem: 'E-Assessmentcenter · Anm. 28.12.26–22.01.27, Abm. bis 26.01.27',
+    urgency: 'hoch',
+  },
+  {
+    id: 'ev-exam-wip1-review',
+    semester: 'wise2627',
+    dateISO: '2027-01-28',
+    dateLabel: '28.01.2027 (Do) · 09:00–15:30 Uhr',
+    title: 'Review Session: 10-Min.-Präsentation & Prototyp V2 (DEM)',
+    moduleCode: 'WI-P1',
+    moduleId: 'wi-p1',
+    category: 'Präsentation',
+    locationOrSystem: 'ITeG / Kursraum · Antonia Tolzin & Chirag Singal',
     urgency: 'hoch',
   },
   {
@@ -2711,6 +3522,18 @@ export const EXAM_EVENTS: ExamEvent[] = [
     locationOrSystem: 'F. Weber / Prof. M. Söllner · Anm. 01.10.26–29.03.27',
     urgency: 'mittel',
   },
+  {
+    id: 'ev-exam-wip1-synopse',
+    semester: 'wise2627',
+    dateISO: '2027-03-31',
+    dateLabel: '31.03.2027 (Mi)',
+    title: 'Abgabe Synopse (Einzelleistung · 30 Pkt.): Service-Engineering & -Management',
+    moduleCode: 'WI-P1',
+    moduleId: 'wi-p1',
+    category: 'Abgabe',
+    locationOrSystem: 'Moodle (PW: WI20xDEM26) · Abschlusspräsentation LWV (2h, TBA)',
+    urgency: 'hoch',
+  },
 ];
 
 export const SEMESTER_MILESTONES: SemesterMilestone[] = [
@@ -2722,9 +3545,9 @@ export const SEMESTER_MILESTONES: SemesterMilestone[] = [
     tasks: [
       {
         id: 'm1-1',
-        label: 'Moodle-Studiengangskurs & Auflagen-Check (§ 6 FPO)',
+        label: 'Moodle-Studiengangskurs & Auflagen-Check (§ 6 Abs. 4 PO-Änd. 2026)',
         detail:
-          'Moodle-Kurs (ID 19889) beitreten. Evtl. Auflagen (max. 30 CP aus B.Sc.-Kursen) prüfen; Anmeldung erfolgt manuell über Prüfungsamt, Fragen an studienkoordination-dit@uni-kassel.de.',
+          'Moodle-Kurs (ID 19889) beitreten. Evtl. Auflagen (ab WiSe 26/27: mind. 12 CP Informatik, 18 CP Mathe/Stat., 12 CP WiWi, 6 CP WI; max. 30 CP Auflagen) prüfen; Anmeldung manuell über Prüfungsamt, Fragen an studienkoordination-dit@uni-kassel.de.',
       },
       {
         id: 'm1-2',
@@ -2776,13 +3599,13 @@ export const SEMESTER_MILESTONES: SemesterMilestone[] = [
         id: 'm3-1',
         label: 'Projektseminar entsprechend dem Masterprofil (PROJEKTSEMINAR · 12 CP)',
         detail:
-          'Voraussetzung: mind. 30 CP im Studium. Eigenständige empirische/anwendungsbezogene Forschung (ggf. auch 2×6 CP Kurse) mit Forschungsbericht.',
+          'Voraussetzung: mind. 30 CP im Studium. Eigenständige empirische/anwendungsbezogene Forschung (ggf. auch 2×6 CP Kurse) mit Präsentation + Ausarbeitung (12–32 S.) oder Hausarbeit (20–40 S.).',
       },
       {
         id: 'm3-2',
         label: 'Additive Schlüsselkompetenzen einbringen (KOMPETENZ-K1 · 6 CP)',
         detail:
-          'Z. B. Sprachkurse (ISZ/Sprachenzentrum), studentisches Engagement, Auslandsstudium oder fachfremde Module (Anmeldung i. d. R. über Prüfungsamt).',
+          'Z. B. Sprachkurse (ISZ/Sprachenzentrum), studentisches Engagement, Auslandsstudium oder fachfremde Module (laut PO-Änd. 2026 ohne Schwerpunkt WiWi, WI oder Informatik).',
       },
       {
         id: 'm3-3',
@@ -2866,10 +3689,381 @@ export function getSlotTimeRange(
   };
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function parseISODateUTC(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+}
+
+function formatUTCDateISO(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function addDaysISO(iso: string, deltaDays: number): string {
+  const date = parseISODateUTC(iso);
+  return formatUTCDateISO(new Date(date.getTime() + deltaDays * DAY_MS));
+}
+
+export function formatShortDateDE(iso: string, includeYear = false): string {
+  const [y, m, d] = iso.split('-');
+  if (!y || !m || !d) return iso;
+  return includeYear ? `${d}.${m}.${y}` : `${d}.${m}.`;
+}
+
+export function getTodayLocalISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getISOWeekInfo(iso: string): {
+  kw: number;
+  isoYear: number;
+  mondayISO: string;
+} {
+  const date = parseISODateUTC(iso);
+  const weekdayIdx = (date.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+  const monday = new Date(date.getTime() - weekdayIdx * DAY_MS);
+  const thursday = new Date(monday.getTime() + 3 * DAY_MS);
+  const isoYear = thursday.getUTCFullYear();
+  const jan4 = new Date(Date.UTC(isoYear, 0, 4));
+  const jan4Weekday = (jan4.getUTCDay() + 6) % 7;
+  const week1MondayMs = jan4.getTime() - jan4Weekday * DAY_MS;
+  const kw = Math.round((monday.getTime() - week1MondayMs) / (7 * DAY_MS)) + 1;
+  return {
+    kw,
+    isoYear,
+    mondayISO: formatUTCDateISO(monday),
+  };
+}
+
+function buildCalendarWeekOption(mondayISO: string): CalendarWeekOption {
+  const { kw, isoYear } = getISOWeekInfo(mondayISO);
+  const tuesdayISO = addDaysISO(mondayISO, 1);
+  const wednesdayISO = addDaysISO(mondayISO, 2);
+  const thursdayISO = addDaysISO(mondayISO, 3);
+  const fridayISO = addDaysISO(mondayISO, 4);
+  return {
+    kw,
+    isoYear,
+    mondayISO,
+    fridayISO,
+    dayDates: {
+      Mo: mondayISO,
+      Di: tuesdayISO,
+      Mi: wednesdayISO,
+      Do: thursdayISO,
+      Fr: fridayISO,
+    },
+    rangeShortLabel: `${formatShortDateDE(mondayISO)}–${formatShortDateDE(fridayISO, true)}`,
+    kwLabel: `KW ${kw}`,
+  };
+}
+
+const SEMESTER_WEEK_RANGE: Record<SemesterId, { firstMonday: string; lastMonday: string }> = {
+  wise2627: { firstMonday: '2026-10-12', lastMonday: '2027-04-05' },
+  sose27: { firstMonday: '2027-04-12', lastMonday: '2027-07-26' },
+};
+
+export function getSemesterCalendarWeeks(semester: SemesterId): CalendarWeekOption[] {
+  const { firstMonday, lastMonday } = SEMESTER_WEEK_RANGE[semester];
+  const weeks: CalendarWeekOption[] = [];
+  let cursor = firstMonday;
+  while (cursor <= lastMonday) {
+    weeks.push(buildCalendarWeekOption(cursor));
+    cursor = addDaysISO(cursor, 7);
+  }
+  return weeks;
+}
+
+export function getDefaultCalendarWeekMonday(semester: SemesterId): string {
+  const weeks = getSemesterCalendarWeeks(semester);
+  const todayISO = getTodayLocalISO();
+  const { mondayISO } = getISOWeekInfo(todayISO);
+  if (weeks.some((w) => w.mondayISO === mondayISO)) {
+    return mondayISO;
+  }
+  if (weeks.length === 0) return mondayISO;
+  if (todayISO < weeks[0].mondayISO) {
+    return weeks[0].mondayISO;
+  }
+  return weeks[weeks.length - 1].mondayISO;
+}
+
+function getWeekdayFromISO(iso: string): Weekday | null {
+  const day = parseISODateUTC(iso).getUTCDay();
+  switch (day) {
+    case 1:
+      return 'Mo';
+    case 2:
+      return 'Di';
+    case 3:
+      return 'Mi';
+    case 4:
+      return 'Do';
+    case 5:
+      return 'Fr';
+    default:
+      return null;
+  }
+}
+
+export function isSlotActiveOnDate(slot: ScheduleSlot, dateISO: string): boolean {
+  if (slot.excludedDates && slot.excludedDates.includes(dateISO)) {
+    return false;
+  }
+  if (slot.specificDates && slot.specificDates.length > 0) {
+    return slot.specificDates.includes(dateISO);
+  }
+  if (slot.startDate && dateISO < slot.startDate) {
+    return false;
+  }
+  if (slot.endDate && dateISO > slot.endDate) {
+    return false;
+  }
+  return true;
+}
+
 export function getActiveScheduleSlots(
   mod: Pick<DitModule, 'schedule'>
 ): ScheduleSlot[] {
   return mod.schedule.filter((s) => s.selected !== false);
+}
+
+export function getActiveScheduleSlotsForWeek(
+  mod: Pick<DitModule, 'schedule'>,
+  week: CalendarWeekOption
+): ScheduleSlot[] {
+  return getActiveScheduleSlots(mod).filter((slot) =>
+    isSlotActiveOnDate(slot, week.dayDates[slot.day])
+  );
+}
+
+const WEEKDAY_ORDER: Record<Weekday, number> = {
+  Mo: 0,
+  Di: 1,
+  Mi: 2,
+  Do: 3,
+  Fr: 4,
+};
+
+export interface ResolvedScheduleSlotForWeek {
+  slot: ScheduleSlot;
+  dateISO: string;
+  isBlockOrSpecific: boolean;
+}
+
+export interface WeekScheduleResolution {
+  status: 'in-week' | 'upcoming' | 'past' | 'unscheduled';
+  entries: ResolvedScheduleSlotForWeek[];
+}
+
+function findNextActiveDateForSlot(
+  slot: ScheduleSlot,
+  fromISO: string
+): string | null {
+  if (slot.specificDates && slot.specificDates.length > 0) {
+    const matches = slot.specificDates
+      .filter((d) => d >= fromISO && isSlotActiveOnDate(slot, d))
+      .sort();
+    return matches[0] ?? null;
+  }
+
+  const start =
+    slot.startDate && slot.startDate > fromISO ? slot.startDate : fromISO;
+  const end = slot.endDate ?? '2027-07-31';
+  if (start > end) return null;
+
+  let cursor = start;
+  while (cursor <= end) {
+    if (getWeekdayFromISO(cursor) === slot.day && isSlotActiveOnDate(slot, cursor)) {
+      return cursor;
+    }
+    cursor = addDaysISO(cursor, 1);
+  }
+  return null;
+}
+
+function findPrevActiveDateForSlot(
+  slot: ScheduleSlot,
+  beforeISO: string
+): string | null {
+  if (slot.specificDates && slot.specificDates.length > 0) {
+    const matches = slot.specificDates
+      .filter((d) => d < beforeISO && isSlotActiveOnDate(slot, d))
+      .sort();
+    return matches[matches.length - 1] ?? null;
+  }
+
+  const maxCap = addDaysISO(beforeISO, -1);
+  const end = slot.endDate && slot.endDate < maxCap ? slot.endDate : maxCap;
+  const start = slot.startDate ?? '2026-10-01';
+  if (start > end) return null;
+
+  let cursor = end;
+  while (cursor >= start) {
+    if (getWeekdayFromISO(cursor) === slot.day && isSlotActiveOnDate(slot, cursor)) {
+      return cursor;
+    }
+    cursor = addDaysISO(cursor, -1);
+  }
+  return null;
+}
+
+export function resolveScheduleForWeek(
+  mod: Pick<DitModule, 'schedule'>,
+  week: CalendarWeekOption
+): WeekScheduleResolution {
+  const activeSlots = getActiveScheduleSlots(mod);
+  if (activeSlots.length === 0) {
+    return { status: 'unscheduled', entries: [] };
+  }
+
+  const inWeekEntries: ResolvedScheduleSlotForWeek[] = [];
+  for (const slot of activeSlots) {
+    const dateISO = week.dayDates[slot.day];
+    if (isSlotActiveOnDate(slot, dateISO)) {
+      inWeekEntries.push({
+        slot,
+        dateISO,
+        isBlockOrSpecific: Boolean(slot.specificDates && slot.specificDates.length > 0),
+      });
+    }
+  }
+
+  if (inWeekEntries.length > 0) {
+    inWeekEntries.sort((a, b) => {
+      const dayDiff = WEEKDAY_ORDER[a.slot.day] - WEEKDAY_ORDER[b.slot.day];
+      if (dayDiff !== 0) return dayDiff;
+      return getSlotTimeRange(a.slot).startMin - getSlotTimeRange(b.slot).startMin;
+    });
+    return { status: 'in-week', entries: inWeekEntries };
+  }
+
+  const upcomingCandidates: ResolvedScheduleSlotForWeek[] = [];
+  for (const slot of activeSlots) {
+    const nextDate = findNextActiveDateForSlot(slot, week.mondayISO);
+    if (nextDate) {
+      upcomingCandidates.push({
+        slot,
+        dateISO: nextDate,
+        isBlockOrSpecific: Boolean(slot.specificDates && slot.specificDates.length > 0),
+      });
+    }
+  }
+
+  if (upcomingCandidates.length > 0) {
+    const earliestDate = upcomingCandidates
+      .map((c) => c.dateISO)
+      .sort()[0];
+    const entries = upcomingCandidates
+      .filter((c) => c.dateISO === earliestDate)
+      .sort(
+        (a, b) =>
+          getSlotTimeRange(a.slot).startMin - getSlotTimeRange(b.slot).startMin
+      );
+    return { status: 'upcoming', entries };
+  }
+
+  const pastCandidates: ResolvedScheduleSlotForWeek[] = [];
+  for (const slot of activeSlots) {
+    const prevDate = findPrevActiveDateForSlot(slot, week.mondayISO);
+    if (prevDate) {
+      pastCandidates.push({
+        slot,
+        dateISO: prevDate,
+        isBlockOrSpecific: Boolean(slot.specificDates && slot.specificDates.length > 0),
+      });
+    }
+  }
+
+  if (pastCandidates.length > 0) {
+    const latestDate = pastCandidates
+      .map((c) => c.dateISO)
+      .sort()
+      .slice(-1)[0];
+    const entries = pastCandidates
+      .filter((c) => c.dateISO === latestDate)
+      .sort(
+        (a, b) =>
+          getSlotTimeRange(a.slot).startMin - getSlotTimeRange(b.slot).startMin
+      );
+    return { status: 'past', entries };
+  }
+
+  return { status: 'unscheduled', entries: [] };
+}
+
+export function formatSlotDateMetadata(slot: ScheduleSlot): string | null {
+  if (slot.specificDates && slot.specificDates.length > 0) {
+    return slot.specificDates.map((d) => formatShortDateDE(d).replace(/\.$/, '.')).join(', ');
+  }
+  if (slot.startDate && slot.endDate) {
+    return `${formatShortDateDE(slot.startDate)}–${formatShortDateDE(slot.endDate)}`;
+  }
+  if (slot.startDate) {
+    return `ab ${formatShortDateDE(slot.startDate)}`;
+  }
+  if (slot.endDate) {
+    return `bis ${formatShortDateDE(slot.endDate)}`;
+  }
+  return null;
+}
+
+function doSlotsShareDates(a: ScheduleSlot, b: ScheduleSlot): boolean {
+  if (a.day !== b.day) return false;
+
+  if (a.specificDates && a.specificDates.length > 0) {
+    return a.specificDates.some(
+      (d) =>
+        getWeekdayFromISO(d) === a.day &&
+        isSlotActiveOnDate(a, d) &&
+        isSlotActiveOnDate(b, d)
+    );
+  }
+  if (b.specificDates && b.specificDates.length > 0) {
+    return b.specificDates.some(
+      (d) =>
+        getWeekdayFromISO(d) === b.day &&
+        isSlotActiveOnDate(a, d) &&
+        isSlotActiveOnDate(b, d)
+    );
+  }
+
+  const rangeStart =
+    a.startDate && b.startDate
+      ? a.startDate > b.startDate
+        ? a.startDate
+        : b.startDate
+      : a.startDate ?? b.startDate ?? '2026-10-12';
+  const rangeEnd =
+    a.endDate && b.endDate
+      ? a.endDate < b.endDate
+        ? a.endDate
+        : b.endDate
+      : a.endDate ?? b.endDate ?? '2027-07-31';
+
+  if (rangeStart > rangeEnd) return false;
+
+  // Check if at least one matching weekday inside [rangeStart, rangeEnd] is not excluded in both
+  let cursor = rangeStart;
+  while (cursor <= rangeEnd) {
+    if (
+      getWeekdayFromISO(cursor) === a.day &&
+      isSlotActiveOnDate(a, cursor) &&
+      isSlotActiveOnDate(b, cursor)
+    ) {
+      return true;
+    }
+    cursor = addDaysISO(cursor, 1);
+  }
+  return false;
 }
 
 export function doSlotsOverlap(a: ScheduleSlot, b: ScheduleSlot): boolean {
@@ -2879,7 +4073,10 @@ export function doSlotsOverlap(a: ScheduleSlot, b: ScheduleSlot): boolean {
   if (rangeA.endMin <= rangeA.startMin || rangeB.endMin <= rangeB.startMin) {
     return false;
   }
-  return rangeA.startMin < rangeB.endMin && rangeB.startMin < rangeA.endMin;
+  if (!(rangeA.startMin < rangeB.endMin && rangeB.startMin < rangeA.endMin)) {
+    return false;
+  }
+  return doSlotsShareDates(a, b);
 }
 
 export function getTimetableBlockHour(slot: ScheduleSlot): number {
@@ -2898,7 +4095,10 @@ export function formatModuleScheduleSummary(mod: DitModule): string {
           activeSlots.length > 1 || s.sessionType !== 'Vorlesung'
             ? ` (${s.sessionType})`
             : '';
-        return `${s.day} ${startStr}–${endStr}${typeSuffix} · ${s.room}`;
+        const dateMeta = s.specificDates?.length
+          ? ` [${s.specificDates.map((d) => formatShortDateDE(d)).join(', ')}]`
+          : '';
+        return `${s.day} ${startStr}–${endStr}${typeSuffix}${dateMeta} · ${s.room}`;
       })
       .join('; ');
   }
@@ -2909,15 +4109,15 @@ export function formatModuleScheduleSummary(mod: DitModule): string {
   return 'Zeit/Raum fehlt';
 }
 
-export function detectScheduleConflicts(modules: DitModule[]): ScheduleConflict[] {
-  const entries = modules.flatMap((mod) =>
-    getActiveScheduleSlots(mod).map((slot) => ({
-      mod,
-      slot,
-      ...getSlotTimeRange(slot),
-    }))
-  );
-
+function buildConflictsFromEntries(
+  entries: Array<{
+    mod: DitModule;
+    slot: ScheduleSlot;
+    startMin: number;
+    endMin: number;
+  }>,
+  requireSharedDates: boolean
+): ScheduleConflict[] {
   const conflictMap = new Map<
     string,
     { day: Weekday; startHour: number; timeRangeLabel: string; modules: DitModule[] }
@@ -2932,7 +4132,11 @@ export function detectScheduleConflicts(modules: DitModule[]): ScheduleConflict[
       if (a.slot.day !== b.slot.day) continue;
       if (b.endMin <= b.startMin) continue;
 
-      if (a.startMin < b.endMin && b.startMin < a.endMin) {
+      if (
+        a.startMin < b.endMin &&
+        b.startMin < a.endMin &&
+        (!requireSharedDates || doSlotsShareDates(a.slot, b.slot))
+      ) {
         const overlapStart = Math.max(a.startMin, b.startMin);
         const overlapEnd = Math.min(a.endMin, b.endMin);
         const key = `${a.slot.day}-${overlapStart}-${overlapEnd}`;
@@ -2957,6 +4161,31 @@ export function detectScheduleConflicts(modules: DitModule[]): ScheduleConflict[
   }
 
   return Array.from(conflictMap.values());
+}
+
+export function detectScheduleConflicts(modules: DitModule[]): ScheduleConflict[] {
+  const entries = modules.flatMap((mod) =>
+    getActiveScheduleSlots(mod).map((slot) => ({
+      mod,
+      slot,
+      ...getSlotTimeRange(slot),
+    }))
+  );
+  return buildConflictsFromEntries(entries, true);
+}
+
+export function detectScheduleConflictsForWeek(
+  modules: DitModule[],
+  week: CalendarWeekOption
+): ScheduleConflict[] {
+  const entries = modules.flatMap((mod) =>
+    getActiveScheduleSlotsForWeek(mod, week).map((slot) => ({
+      mod,
+      slot,
+      ...getSlotTimeRange(slot),
+    }))
+  );
+  return buildConflictsFromEntries(entries, false);
 }
 
 export function getLastUserExam(

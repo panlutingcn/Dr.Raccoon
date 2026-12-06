@@ -1,10 +1,14 @@
-import type {
-  DitModule,
-  ModuleArea,
-  SemesterId,
-  SessionType,
-  TeachingLanguage,
-  Weekday,
+import {
+  formatShortDateDE,
+  getSlotTimeRange,
+  resolveScheduleForWeek,
+  type CalendarWeekOption,
+  type DitModule,
+  type ModuleArea,
+  type SemesterId,
+  type SessionType,
+  type TeachingLanguage,
+  type Weekday,
 } from "../data/ditCatalog";
 import {
   BACHELOR_BACKGROUND_OPTIONS,
@@ -96,10 +100,12 @@ export interface AppTranslation {
     moduleContext: string;
     docsHeading: string;
     docLinks: {
+      amendment2026: string;
       svp: string;
       fpo: string;
       makeup: string;
       intro: string;
+      careers: string;
     };
     quickLinksHeading: string;
     quickLinks: {
@@ -161,6 +167,13 @@ export interface AppTranslation {
       hoursUnit: string;
       workload: string;
     };
+    po2026RuleTitle: string;
+    po2026RuleBody: string;
+    careersTitle: string;
+    careersByProfile: Record<
+      MasterProfileChoice,
+      { roleSummary: string; industries: string }
+    >;
     resetBtn: string;
     cancelBtn: string;
     saveBtn: string;
@@ -198,8 +211,16 @@ export interface AppTranslation {
     clear: string;
     emptyProfileStatus: string;
     adjustProfile: string;
-    emptyGridTitle: (shortLabel: string) => string;
-    emptyGridSubtitle: string;
+    weekSelectorLabel: string;
+    weekDropdownAria: string;
+    prevWeekAria: string;
+    nextWeekAria: string;
+    currentWeekBadge: string;
+    jumpToCurrentWeek: string;
+    noSessionsInWeekTitle: (kwLabel: string, rangeLabel: string) => string;
+    noSessionsInWeekHint: string;
+    moduleNoSessionInWeek: (kwLabel: string) => string;
+    emptyGridTitle: string;
     gridTimeCol: string;
     gridTimeUntil: (endHourStr: string) => string;
     editSlotTitle: (title: string, sessionType: string) => string;
@@ -207,6 +228,7 @@ export interface AppTranslation {
     editDetailsTitle: string;
     selectedModulesHeading: (count: number) => string;
     catalogHeading: (shortLabel: string) => string;
+    catalogModuleCount: (shown: number, total: number) => string;
     addCustomModule: string;
     cancel: string;
     newModuleHeading: (shortLabel: string) => string;
@@ -247,6 +269,10 @@ export interface AppTranslation {
     customModuleBadge: string;
     languageBridgeBadge: string;
     conflictBadge: string;
+    discontinuedBadge: string;
+    alsoSelectableIn: (areasLabel: string) => string;
+    poChangeBadge: string;
+    discrepancyBadge: string;
     deleteCustomTitle: (title: string) => string;
     selectedBtn: string;
     addBtn: string;
@@ -254,6 +280,9 @@ export interface AppTranslation {
     detailModal: {
       closeAria: string;
       introHeading: string;
+      discontinuedHeading: string;
+      discrepancyHeading: string;
+      poChangeHeading: string;
       prerequisiteLabel: string;
       editSectionHeading: string;
       addSlotBtn: string;
@@ -266,6 +295,15 @@ export interface AppTranslation {
       endLabel: string;
       roomLabel: string;
       roomPlaceholder: string;
+      repeatModeLabel: string;
+      repeatWeeklyOption: string;
+      repeatRangeOption: string;
+      repeatDatesOption: string;
+      repeatStartDateLabel: string;
+      repeatEndDateLabel: string;
+      repeatDatesLabel: string;
+      repeatDatesPlaceholder: string;
+      repeatDatesHint: string;
       slotTip: string;
       examTypeLabel: string;
       examDateLabel: string;
@@ -275,6 +313,20 @@ export interface AppTranslation {
       saveChangesBtn: string;
       errMissingWeekday: (sessionType: string) => string;
       errInvalidSlotTime: (sessionType: string, day: string) => string;
+      lectureSectionHeading: string;
+      exerciseSectionHeading: string;
+      examSectionHeading: string;
+      introSectionHeading: string;
+      noExamDateInfo: string;
+      editBtn: string;
+      addLectureSlotBtn: string;
+      noLectureSlots: string;
+      noExerciseInfo: string;
+      exerciseNotesLabel: string;
+      exerciseNotesPlaceholder: string;
+      weeklyLabel: string;
+      hiddenFromGridLabel: string;
+      closeBtn: string;
     };
   };
   exams: {
@@ -296,14 +348,12 @@ export interface AppTranslation {
     confirmLastExam: string;
     backToWise: string;
     selectedExamsHeading: (shortLabel: string) => string;
-    selectedExamsSubheading: string;
     moduleSingular: string;
     modulePlural: string;
     savePdf: string;
     savePdfDisabledTitle: string;
     savePdfTitle: string;
     emptyTitle: string;
-    emptySubtitle: string;
     goToTimetable: string;
     makeupDone: string;
     makeupOpen: string;
@@ -311,6 +361,8 @@ export interface AppTranslation {
     examDateRoomLabel: string;
     courseScheduleLabel: string;
     missingDateRoom: string;
+    discontinuedBadge: string;
+    discrepancyLabel: string;
   };
   catalog: {
     semesters: Record<
@@ -326,6 +378,8 @@ export interface AppTranslation {
     noRoom: string;
     noTime: string;
     noSlotSelected: string;
+    nextSessionPrefix: string;
+    lastSessionPrefix: string;
     introSentence: (
       title: string,
       code: string,
@@ -371,10 +425,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       moduleContext: "Modul: Prompt Engineering · Universität Kassel",
       docsHeading: "Offizielle Unterlagen (FB 07)",
       docLinks: {
+        amendment2026: "Erste Änderungsordnung 2026 (gültig ab WiSe 26/27)",
         svp: "Studienverlaufsplan (WiSe 2026/27)",
-        fpo: "Fachprüfungsordnung (PO 2025)",
+        fpo: "Basis-Fachprüfungsordnung (PO 2025)",
         makeup: "Kursempfehlung für Auflagen (§ 6 FPO)",
         intro: "Studiengangsvorstellung Master DIT",
+        careers: "Berufsperspektiven (Master DIT)",
       },
       quickLinksHeading: "Schnellzugriff",
       quickLinks: {
@@ -459,6 +515,36 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         hoursUnit: "Std./Woche",
         workload: "5. Gewünschter Semester-Workload",
       },
+      po2026RuleTitle: "PO-Änderung 2026 (ab WiSe 26/27 für alle gültig)",
+      po2026RuleBody:
+        "Zulassungsvoraussetzung Informatik auf 12 CP gesenkt (statt 24 CP) · Prüfungsform Portfolioprüfung (3–6 Teilleistungen + Reflexion) ergänzt · Schlüsselkompetenzen ohne WiWi/WI/Informatik-Schwerpunkt.",
+      careersTitle: "Berufsperspektiven nach Studienprofil",
+      careersByProfile: {
+        undecided: {
+          roleSummary:
+            "Typische Zielrollen: IT-Management & Consulting (UCeDI), Change & Digital Product Management (DITraM) oder Data/AI Engineering (CIDA).",
+          industries:
+            "Branchen: Wirtschaft (IT, Finanzen, E-Commerce, Automobil, Gesundheit), Verwaltung/E-Government, Forschung & Start-ups.",
+        },
+        DITraM: {
+          roleSummary:
+            "Zielrollen (DITraM): Change Manager:in, Digital Product Manager:in, Prozessmanager:in, Digital Entrepreneur:in.",
+          industries:
+            "Branchen: Unternehmensberatung, Industrie & Automobil, Finanzwesen, E-Commerce sowie eigene Start-ups.",
+        },
+        UCeDI: {
+          roleSummary:
+            "Zielrollen (UCeDI): IT-Manager:in (Product Owner, CDO, Projektleitung), Unternehmensberater:in, Forscher:in, Sustainability Data Specialist:in, Digital Experience Manager:in.",
+          industries:
+            "Branchen: IT-Unternehmen, Beratung, E-Government/Verwaltung, Gesundheit & Forschung.",
+        },
+        CIDA: {
+          roleSummary:
+            "Zielrollen (CIDA): Softwareentwickler:in, Business Analyst:in, Data Analyst:in, Artificial Intelligence Engineer.",
+          industries:
+            "Branchen: Tech-/KI-Unternehmen, Automobil, Finanzen, E-Commerce & Forschungsinstitute.",
+        },
+      },
       resetBtn: "Profil zurücksetzen",
       cancelBtn: "Abbrechen",
       saveBtn: "Profil speichern",
@@ -540,10 +626,19 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       emptyProfileStatus:
         "Noch kein Studienprofil hinterlegt · Standardziel: 30 ECTS",
       adjustProfile: "Profil anpassen",
-      emptyGridTitle: (shortLabel) =>
-        `Dein Stundenplan für ${shortLabel} ist aktuell leer.`,
-      emptyGridSubtitle:
-        "Wähle unten Module aus dem Angebot oder füge ein eigenes Modul hinzu.",
+      weekSelectorLabel: "Kalenderwoche",
+      weekDropdownAria: "Kalenderwoche mit Datum auswählen",
+      prevWeekAria: "Vorherige Kalenderwoche",
+      nextWeekAria: "Nächste Kalenderwoche",
+      currentWeekBadge: "Aktuelle Woche",
+      jumpToCurrentWeek: "Zur aktuellen Woche",
+      noSessionsInWeekTitle: (kwLabel, rangeLabel) =>
+        `In ${kwLabel} (${rangeLabel}) sind keine Termine im Stundenplan eingetragen.`,
+      noSessionsInWeekHint:
+        "Wechsle die Kalenderwoche oder klicke unten ein Modul an, um einen wöchentlichen oder Moodle-Termin zu ergänzen.",
+      moduleNoSessionInWeek: (kwLabel) =>
+        `In ${kwLabel} kein Termin im eCampus-Plan hinterlegt – zum Bearbeiten anklicken`,
+      emptyGridTitle: "Dein Stundenplan",
       gridTimeCol: "Zeit",
       gridTimeUntil: (endHourStr) => `bis ${endHourStr}`,
       editSlotTitle: (title, sessionType) =>
@@ -553,7 +648,11 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       selectedModulesHeading: (count) =>
         `Aktuell ausgewählte Module (${count}):`,
       catalogHeading: (shortLabel) => `Kurswahl · Modulangebot (${shortLabel})`,
-      addCustomModule: "Eigenes Modul hinzufügen",
+      catalogModuleCount: (shown, total) =>
+        shown === total
+          ? `${shown} ${shown === 1 ? "Modul" : "Module"}`
+          : `${shown} von ${total} Modulen`,
+      addCustomModule: "Eigenes Modul",
       cancel: "Abbrechen",
       newModuleHeading: (shortLabel) =>
         `Neues Modul für ${shortLabel} anlegen`,
@@ -596,6 +695,10 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       customModuleBadge: "Eigenes Modul",
       languageBridgeBadge: "Sprachbrücke",
       conflictBadge: "Zeitüberschneidung",
+      discontinuedBadge: "Gestrichen · PO-Änd. 2026",
+      alsoSelectableIn: (areasLabel) => `Auch wählbar in: ${areasLabel}`,
+      poChangeBadge: "PO-Änd. 2026",
+      discrepancyBadge: "PO 2026 ≠ eCampus V-7",
       deleteCustomTitle: (title) => `${title} löschen`,
       selectedBtn: "Ausgewählt",
       addBtn: "Hinzufügen",
@@ -604,6 +707,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       detailModal: {
         closeAria: "Detailansicht schließen",
         introHeading: "Kurzvorstellung des Moduls",
+        discontinuedHeading: "Modul gestrichen (PO-Änderung 2026)",
+        discrepancyHeading: "Abweichung PO 2026 vs. älterer eCampus-Stand (V-7)",
+        poChangeHeading: "Aktualisierung durch Änderungsordnung 2026",
         prerequisiteLabel: "Hinweis / Voraussetzung:",
         editSectionHeading: "Termine, Uhrzeiten & Infos anpassen",
         addSlotBtn: "Übung / Tutorium hinzufügen",
@@ -616,6 +722,16 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         endLabel: "Ende",
         roomLabel: "Raum / Ort",
         roomPlaceholder: "z. B. R 0210",
+        repeatModeLabel: "Rhythmus",
+        repeatWeeklyOption: "Jede Woche (Semester)",
+        repeatRangeOption: "Zeitraum (Von–Bis)",
+        repeatDatesOption: "Einzel-/Blocktermine",
+        repeatStartDateLabel: "Von",
+        repeatEndDateLabel: "Bis",
+        repeatDatesLabel: "Daten (JJJJ-MM-TT, Komma)",
+        repeatDatesPlaceholder: "z. B. 2026-10-15, 2026-12-03",
+        repeatDatesHint:
+          "Einzeltermine gelten nur in den passenden Kalenderwochen; wähle „Jede Woche“, falls der Termin regelmäßig stattfindet.",
         slotTip:
           "Tipp: Uhrzeiten sind frei wählbar. Über „Im Stundenplan“ wählst du aus, ob ein Termin (z. B. Übung oder Tutorium) im Wochenplan erscheint.",
         examTypeLabel: "Prüfungsform",
@@ -628,6 +744,20 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
           `Bitte wähle für „${sessionType}“ einen Wochentag aus oder entferne den leeren Termin.`,
         errInvalidSlotTime: (sessionType, day) =>
           `Bitte prüfe die Uhrzeit für „${sessionType} (${day})“: Die Endzeit muss nach der Startzeit liegen.`,
+        lectureSectionHeading: "Vorlesungstermine",
+        exerciseSectionHeading: "Übung & Tutorium",
+        examSectionHeading: "Prüfung & Termine",
+        introSectionHeading: "Inhalte & Kurzvorstellung",
+        noExamDateInfo: "Noch kein konkreter Prüfungstermin hinterlegt.",
+        editBtn: "Bearbeiten",
+        addLectureSlotBtn: "Termin hinzufügen",
+        noLectureSlots: "Keine Vorlesungs- oder Seminartermine hinterlegt.",
+        noExerciseInfo: "Keine Angaben",
+        exerciseNotesLabel: "Zusätzliche Infos zu Übung / Tutorium",
+        exerciseNotesPlaceholder: "z. B. Gruppenwahl, 14-täglich, Moodle-Anmeldung",
+        weeklyLabel: "Wöchentlich",
+        hiddenFromGridLabel: "nicht im Wochenplan",
+        closeBtn: "Schließen",
       },
     },
     exams: {
@@ -651,16 +781,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       backToWise: "Zurück zu WiSe 2026/27",
       selectedExamsHeading: (shortLabel) =>
         `Prüfungen der gewählten Module (${shortLabel})`,
-      selectedExamsSubheading:
-        "Es werden ausschließlich deine im Stundenplan ausgewählten Module angezeigt.",
       moduleSingular: "Modul",
       modulePlural: "Module",
       savePdf: "Als PDF speichern",
       savePdfDisabledTitle: "Wähle zuerst mindestens ein Modul im Stundenplan aus",
       savePdfTitle: "Prüfungen als PDF herunterladen",
-      emptyTitle: "Keine Module im Stundenplan ausgewählt",
-      emptySubtitle:
-        "Wähle im Tab „Stundenplan“ Module aus, um ihre Prüfungsinfos zu sehen.",
+      emptyTitle: "Deine Prüfungen",
       goToTimetable: "Zum Stundenplan",
       makeupDone: "Bestanden",
       makeupOpen: "Offen",
@@ -668,6 +794,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       examDateRoomLabel: "Prüfungstermin/Raum:",
       courseScheduleLabel: "Lehrveranstaltung:",
       missingDateRoom: "Zeit/Raum fehlt",
+      discontinuedBadge: "Gestrichen (PO-Änd. 2026)",
+      discrepancyLabel: "Hinweis PO vs. eCampus V-7:",
     },
     catalog: {
       semesters: {
@@ -732,6 +860,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       noRoom: "Raum fehlt",
       noTime: "Uhrzeit fehlt",
       noSlotSelected: "Kein Termin im Stundenplan ausgewählt",
+      nextSessionPrefix: "Nächster Termin",
+      lastSessionPrefix: "Letzter Termin",
       introSentence: (title, code, cp, areaLabel) =>
         `Das Modul „${title}“ (${code}) umfasst ${cp} ECTS im Bereich „${areaLabel}“.`,
       goalsSentence: (goals) => `Im Mittelpunkt stehen Themen wie ${goals}.`,
@@ -773,10 +903,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       moduleContext: "Course: Prompt Engineering · Universität Kassel",
       docsHeading: "Official Documents (FB 07)",
       docLinks: {
+        amendment2026: "First Amendment Ordinance 2026 (effective WiSe 26/27)",
         svp: "Study Plan / Studienverlaufsplan (WiSe 2026/27)",
-        fpo: "Examination Regulations / FPO (PO 2025)",
+        fpo: "Base Examination Regulations / FPO (PO 2025)",
         makeup: "Recommended Prerequisite Courses / Auflagen (§ 6 FPO)",
         intro: "Program Presentation Master DIT",
+        careers: "Career Perspectives (Berufsperspektiven)",
       },
       quickLinksHeading: "Quick Access",
       quickLinks: {
@@ -860,6 +992,36 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         hoursPerWeek: "Hours per week",
         hoursUnit: "hrs/week",
         workload: "5. Desired Semester Workload",
+      },
+      po2026RuleTitle: "PO Amendment 2026 (applies to all students from WiSe 26/27)",
+      po2026RuleBody:
+        "Computer Science admission threshold lowered to 12 CP (previously 24 CP) · Portfolio exam format (3–6 deliverables + reflection) added · Key competencies exclude WiWi/WI/CS-focused courses.",
+      careersTitle: "Career Perspectives by Track",
+      careersByProfile: {
+        undecided: {
+          roleSummary:
+            "Typical roles: IT Management & Consulting (UCeDI), Change & Digital Product Management (DITraM), or Data/AI Engineering (CIDA).",
+          industries:
+            "Sectors: Industry (IT, Finance, E-Commerce, Automotive, Healthcare), Public Sector/E-Government, Research & Start-ups.",
+        },
+        DITraM: {
+          roleSummary:
+            "Target roles (DITraM): Change Manager, Digital Product Manager, Process Manager, Digital Entrepreneur.",
+          industries:
+            "Sectors: Management Consulting, Manufacturing & Automotive, Finance, E-Commerce & Start-ups.",
+        },
+        UCeDI: {
+          roleSummary:
+            "Target roles (UCeDI): IT Manager (Product Owner, CDO, IT Project Lead), Management Consultant, Researcher, Sustainability Data Specialist, Digital Experience Manager.",
+          industries:
+            "Sectors: IT Companies, Consulting, E-Government/Public Sector, Healthcare & Academic Research.",
+        },
+        CIDA: {
+          roleSummary:
+            "Target roles (CIDA): Software Developer, Business Analyst, Data Analyst, Artificial Intelligence Engineer.",
+          industries:
+            "Sectors: Tech & AI Firms, Automotive, Finance, E-Commerce & Research Institutes.",
+        },
       },
       resetBtn: "Reset Profile",
       cancelBtn: "Cancel",
@@ -945,10 +1107,19 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       clear: "Clear",
       emptyProfileStatus: "No study profile saved yet · Default target: 30 ECTS",
       adjustProfile: "Edit Profile",
-      emptyGridTitle: (shortLabel) =>
-        `Your timetable for ${shortLabel} is currently empty.`,
-      emptyGridSubtitle:
-        "Select modules from the catalog below or add a custom module.",
+      weekSelectorLabel: "Calendar Week",
+      weekDropdownAria: "Select calendar week with concrete dates",
+      prevWeekAria: "Previous calendar week",
+      nextWeekAria: "Next calendar week",
+      currentWeekBadge: "Current Week",
+      jumpToCurrentWeek: "Current Week",
+      noSessionsInWeekTitle: (kwLabel, rangeLabel) =>
+        `No sessions are scheduled in ${kwLabel} (${rangeLabel}).`,
+      noSessionsInWeekHint:
+        "Switch the calendar week above or click a module below to add a weekly or Moodle session.",
+      moduleNoSessionInWeek: (kwLabel) =>
+        `No session scheduled in ${kwLabel} per eCampus – click to edit`,
+      emptyGridTitle: "Your timetable",
       gridTimeCol: "Time",
       gridTimeUntil: (endHourStr) => `to ${endHourStr}`,
       editSlotTitle: (title, sessionType) => `Edit ${title} (${sessionType})`,
@@ -956,7 +1127,11 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       editDetailsTitle: "Edit dates & details",
       selectedModulesHeading: (count) => `Currently selected modules (${count}):`,
       catalogHeading: (shortLabel) => `Course Catalog (${shortLabel})`,
-      addCustomModule: "Add Custom Module",
+      catalogModuleCount: (shown, total) =>
+        shown === total
+          ? `${shown} ${shown === 1 ? "module" : "modules"}`
+          : `${shown} of ${total} modules`,
+      addCustomModule: "Custom Module",
       cancel: "Cancel",
       newModuleHeading: (shortLabel) => `Create new module for ${shortLabel}`,
       missingScheduleHint:
@@ -998,6 +1173,10 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       customModuleBadge: "Custom Module",
       languageBridgeBadge: "Language Bridge",
       conflictBadge: "Time Conflict",
+      discontinuedBadge: "Discontinued · PO 2026",
+      alsoSelectableIn: (areasLabel) => `Also selectable in: ${areasLabel}`,
+      poChangeBadge: "PO 2026 Update",
+      discrepancyBadge: "PO 2026 ≠ eCampus V-7",
       deleteCustomTitle: (title) => `Delete ${title}`,
       selectedBtn: "Selected",
       addBtn: "Add",
@@ -1006,6 +1185,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       detailModal: {
         closeAria: "Close detail view",
         introHeading: "Module Overview",
+        discontinuedHeading: "Module Discontinued (PO Amendment 2026)",
+        discrepancyHeading: "PO 2026 vs. Older eCampus V-7 Discrepancy",
+        poChangeHeading: "PO Amendment 2026 Update",
         prerequisiteLabel: "Note / Prerequisite:",
         editSectionHeading: "Customize Dates, Times & Info",
         addSlotBtn: "Add Exercise / Tutorial",
@@ -1018,6 +1200,16 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         endLabel: "End",
         roomLabel: "Room / Location",
         roomPlaceholder: "e.g. R 0210",
+        repeatModeLabel: "Recurrence",
+        repeatWeeklyOption: "Every week (Semester)",
+        repeatRangeOption: "Date range (From–To)",
+        repeatDatesOption: "Specific dates",
+        repeatStartDateLabel: "From",
+        repeatEndDateLabel: "To",
+        repeatDatesLabel: "Dates (YYYY-MM-DD, comma)",
+        repeatDatesPlaceholder: "e.g. 2026-10-15, 2026-12-03",
+        repeatDatesHint:
+          'Specific dates appear only in matching calendar weeks; switch to "Every week" for recurring weekly slots.',
         slotTip:
           'Tip: Times can be edited freely. Use "In timetable" to toggle whether a slot (e.g. exercise or tutorial) appears in the weekly grid.',
         examTypeLabel: "Exam Format",
@@ -1030,6 +1222,20 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
           `Please select a weekday for "${sessionType}" or remove the empty slot.`,
         errInvalidSlotTime: (sessionType, day) =>
           `Please check the time for "${sessionType} (${day})": end time must be after start time.`,
+        lectureSectionHeading: "Lecture Dates",
+        exerciseSectionHeading: "Exercises & Tutorials",
+        examSectionHeading: "Exam & Dates",
+        introSectionHeading: "Content & Overview",
+        noExamDateInfo: "No concrete exam date scheduled yet.",
+        editBtn: "Edit",
+        addLectureSlotBtn: "Add session",
+        noLectureSlots: "No lecture or seminar sessions scheduled.",
+        noExerciseInfo: "None listed",
+        exerciseNotesLabel: "Additional Exercise / Tutorial Info",
+        exerciseNotesPlaceholder: "e.g. group selection, biweekly, Moodle signup",
+        weeklyLabel: "Weekly",
+        hiddenFromGridLabel: "not in grid",
+        closeBtn: "Close",
       },
     },
     exams: {
@@ -1054,16 +1260,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       backToWise: "Back to WiSe 2026/27",
       selectedExamsHeading: (shortLabel) =>
         `Exams of Selected Modules (${shortLabel})`,
-      selectedExamsSubheading:
-        "Only modules currently selected in your timetable are displayed.",
       moduleSingular: "Module",
       modulePlural: "Modules",
       savePdf: "Save as PDF",
       savePdfDisabledTitle: "Select at least one module in the timetable first",
       savePdfTitle: "Download exams as PDF",
-      emptyTitle: "No modules selected in timetable",
-      emptySubtitle:
-        'Select modules in the "Timetable" section to see their exam details.',
+      emptyTitle: "Your exams",
       goToTimetable: "Go to Timetable",
       makeupDone: "Passed",
       makeupOpen: "Open",
@@ -1071,6 +1273,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       examDateRoomLabel: "Exam Date/Room:",
       courseScheduleLabel: "Course Schedule:",
       missingDateRoom: "Time/Room missing",
+      discontinuedBadge: "Discontinued (PO 2026)",
+      discrepancyLabel: "PO vs. eCampus V-7 note:",
     },
     catalog: {
       semesters: {
@@ -1135,6 +1339,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       noRoom: "Room missing",
       noTime: "Time missing",
       noSlotSelected: "No slot selected in timetable",
+      nextSessionPrefix: "Next",
+      lastSessionPrefix: "Last",
       introSentence: (title, code, cp, areaLabel) =>
         `The module "${title}" (${code}) carries ${cp} ECTS in the area "${areaLabel}".`,
       goalsSentence: (goals) => `Key focus topics include ${goals}.`,
@@ -1175,10 +1381,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       moduleContext: "درس: Prompt Engineering · Universität Kassel",
       docsHeading: "مستندات رسمی (FB 07)",
       docLinks: {
+        amendment2026: "نخستین اصلاحیه آیین‌نامه 2026 (معتبر از WiSe 26/27)",
         svp: "برنامه پیشنهادی ترم · Studienverlaufsplan (WiSe 2026/27)",
-        fpo: "آیین‌نامه امتحانات · Fachprüfungsordnung (PO 2025)",
+        fpo: "آیین‌نامه پایه امتحانات · Fachprüfungsordnung (PO 2025)",
         makeup: "دروس پیشنهادی جبرانی · Auflagen (§ 6 FPO)",
         intro: "معرفی رشته Master DIT",
+        careers: "چشم‌اندازهای شغلی (Berufsperspektiven)",
       },
       quickLinksHeading: "دسترسی سریع",
       quickLinks: {
@@ -1259,6 +1467,36 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         hoursPerWeek: "ساعات کاری در هفته",
         hoursUnit: "ساعت/هفته",
         workload: "۵. حجم کاری دلخواه در ترم (ECTS)",
+      },
+      po2026RuleTitle: "اصلاحیه PO 2026 (معتبر برای همه از WiSe 26/27)",
+      po2026RuleBody:
+        "شرط ورود علوم کامپیوتر به 12 CP کاهش یافت (به‌جای 24 CP) · امتحان پورتفولیو (۳ تا ۶ تکلیف + بازتاب یادگیری) اضافه شد · مهارت‌های کلیدی بدون تمرکز WiWi/WI/علوم کامپیوتر.",
+      careersTitle: "مسیرهای شغلی بر اساس گرایش",
+      careersByProfile: {
+        undecided: {
+          roleSummary:
+            "مشاغل رایج: مدیریت و مشاوره IT (UCeDI)، مدیریت تغییر و محصول دیجیتال (DITraM) یا مهندسی داده و هوش مصنوعی (CIDA).",
+          industries:
+            "صنایع: فناوری اطلاعات، مالی، تجارت الکترونیک، خودرو، سلامت، دولت الکترونیک، پژوهش و استارتاپ‌ها.",
+        },
+        DITraM: {
+          roleSummary:
+            "مشاغل هدف (DITraM): Change Manager، مدیر محصول دیجیتال (Digital Product Manager)، مدیر فرآیند، کارآفرین دیجیتال.",
+          industries:
+            "حوزه‌ها: مشاوره مدیریت، صنعت و خودرو، امور مالی، تجارت الکترونیک و استارتاپ‌ها.",
+        },
+        UCeDI: {
+          roleSummary:
+            "مشاغل هدف (UCeDI): مدیر IT (Product Owner، CDO، مدیریت پروژه)، مشاور مدیریت، پژوهشگر، متخصص داده پایداری، مدیر تجربه دیجیتال.",
+          industries:
+            "حوزه‌ها: شرکت‌های IT، مشاوره، بخش دولتی و دولت الکترونیک، سلامت و پژوهش.",
+        },
+        CIDA: {
+          roleSummary:
+            "مشاغل هدف (CIDA): توسعه‌دهنده نرم‌افزار، تحلیلگر کسب‌وکار، تحلیلگر داده (Data Analyst)، مهندس هوش مصنوعی (AI Engineer).",
+          industries:
+            "حوزه‌ها: شرکت‌های فناوری و هوش مصنوعی، خودرو، مالی، تجارت الکترونیک و مؤسسات پژوهشی.",
+        },
       },
       resetBtn: "بازنشانی پروفایل",
       cancelBtn: "انصراف",
@@ -1345,10 +1583,19 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       emptyProfileStatus:
         "پروفایل تحصیلی ثبت نشده است · هدف پیش‌فرض: 30 ECTS",
       adjustProfile: "تنظیم پروفایل",
-      emptyGridTitle: (shortLabel) =>
-        `برنامه هفتگی شما برای ${shortLabel} در حال حاضر خالی است.`,
-      emptyGridSubtitle:
-        "ماژول‌ها را از فهرست زیر انتخاب کنید یا یک ماژول دلخواه اضافه کنید.",
+      weekSelectorLabel: "هفته تقویمی (KW)",
+      weekDropdownAria: "انتخاب هفته تقویمی همراه با تاریخ دقیق",
+      prevWeekAria: "هفته تقویمی قبلی",
+      nextWeekAria: "هفته تقویمی بعدی",
+      currentWeekBadge: "هفته جاری",
+      jumpToCurrentWeek: "بازگشت به هفته جاری",
+      noSessionsInWeekTitle: (kwLabel, rangeLabel) =>
+        `در ${kwLabel} (${rangeLabel}) هیچ جلسه‌ای در برنامه هفتگی ثبت نشده است.`,
+      noSessionsInWeekHint:
+        "هفته تقویمی را در بالا تغییر دهید یا روی یک ماژول در پایین کلیک کنید تا جلسه هفتگی یا Moodle آن را اضافه کنید.",
+      moduleNoSessionInWeek: (kwLabel) =>
+        `در ${kwLabel} جلسه‌ای در eCampus ثبت نشده – برای ویرایش کلیک کنید`,
+      emptyGridTitle: "برنامه هفتگی شما",
       gridTimeCol: "ساعت",
       gridTimeUntil: (endHourStr) => `تا ${endHourStr}`,
       editSlotTitle: (title, sessionType) => `ویرایش ${title} (${sessionType})`,
@@ -1356,7 +1603,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       editDetailsTitle: "ویرایش زمان‌ها و جزئیات",
       selectedModulesHeading: (count) => `ماژول‌های انتخاب‌شده فعلی (${count}):`,
       catalogHeading: (shortLabel) => `انتخاب واحد · فهرست ماژول‌ها (${shortLabel})`,
-      addCustomModule: "افزودن ماژول دلخواه",
+      catalogModuleCount: (shown, total) =>
+        shown === total ? `${shown} ماژول` : `${shown} از ${total} ماژول`,
+      addCustomModule: "ماژول دلخواه",
       cancel: "انصراف",
       newModuleHeading: (shortLabel) => `ایجاد ماژول جدید برای ${shortLabel}`,
       missingScheduleHint:
@@ -1398,6 +1647,10 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       customModuleBadge: "ماژول دلخواه",
       languageBridgeBadge: "پل زبانی",
       conflictBadge: "تداخل زمانی",
+      discontinuedBadge: "حذف‌شده · PO 2026",
+      alsoSelectableIn: (areasLabel) => `قابل انتخاب همچنین در: ${areasLabel}`,
+      poChangeBadge: "تغییر PO 2026",
+      discrepancyBadge: "تفاوت PO 2026 با eCampus V-7",
       deleteCustomTitle: (title) => `حذف ${title}`,
       selectedBtn: "انتخاب‌شده",
       addBtn: "افزودن",
@@ -1406,6 +1659,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       detailModal: {
         closeAria: "بستن نمای جزئیات",
         introHeading: "معرفی کوتاه ماژول",
+        discontinuedHeading: "ماژول حذف‌شده (اصلاحیه PO 2026)",
+        discrepancyHeading: "تفاوت آیین‌نامه PO 2026 و eCampus قدیمی (V-7)",
+        poChangeHeading: "به‌روزرسانی اصلاحیه PO 2026",
         prerequisiteLabel: "توضیح / پیش‌نیاز:",
         editSectionHeading: "ویرایش زمان‌ها، ساعات و اطلاعات",
         addSlotBtn: "افزودن Übung / Tutorium",
@@ -1418,6 +1674,16 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         endLabel: "پایان",
         roomLabel: "کلاس / مکان",
         roomPlaceholder: "مثال: R 0210",
+        repeatModeLabel: "تکرار",
+        repeatWeeklyOption: "هر هفته (کل ترم)",
+        repeatRangeOption: "بازه تاریخی (از–تا)",
+        repeatDatesOption: "تاریخ‌های مشخص",
+        repeatStartDateLabel: "از تاریخ",
+        repeatEndDateLabel: "تا تاریخ",
+        repeatDatesLabel: "تاریخ‌ها (YYYY-MM-DD با ویرگول)",
+        repeatDatesPlaceholder: "مثال: 2026-10-15, 2026-12-03",
+        repeatDatesHint:
+          "تاریخ‌های مشخص فقط در همان هفته تقویمی نمایش داده می‌شوند؛ برای کلاس هفتگی گزینه «هر هفته» را انتخاب کنید.",
         slotTip:
           "نکته: ساعات کلاس قابل ویرایش هستند. با گزینه «در برنامه هفتگی» می‌توانید مشخص کنید آیا این جلسه در جدول هفتگی نمایش داده شود یا خیر.",
         examTypeLabel: "نوع امتحان",
@@ -1430,6 +1696,20 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
           `لطفاً برای «${sessionType}» یک روز هفته انتخاب کنید یا جلسه خالی را حذف کنید.`,
         errInvalidSlotTime: (sessionType, day) =>
           `لطفاً ساعت «${sessionType} (${day})» را بررسی کنید: ساعت پایان باید بعد از ساعت شروع باشد.`,
+        lectureSectionHeading: "زمان‌های کلاس",
+        exerciseSectionHeading: "تمرین و تیوتوریوم (Übung & Tutorium)",
+        examSectionHeading: "امتحان و تاریخ‌ها",
+        introSectionHeading: "محتوا و معرفی کوتاه",
+        noExamDateInfo: "تاریخ مشخصی برای امتحان ثبت نشده است.",
+        editBtn: "ویرایش",
+        addLectureSlotBtn: "افزودن زمان",
+        noLectureSlots: "زمانی برای Vorlesung یا Seminar ثبت نشده است.",
+        noExerciseInfo: "ثبت نشده",
+        exerciseNotesLabel: "توضیحات تکمیلی Übung / Tutorium",
+        exerciseNotesPlaceholder: "مثال: انتخاب گروه، یک‌هفته‌درمیان، ثبت‌نام Moodle",
+        weeklyLabel: "هفتگی",
+        hiddenFromGridLabel: "خارج از جدول",
+        closeBtn: "بستن",
       },
     },
     exams: {
@@ -1454,16 +1734,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       backToWise: "بازگشت به WiSe 2026/27",
       selectedExamsHeading: (shortLabel) =>
         `امتحانات ماژول‌های انتخاب‌شده (${shortLabel})`,
-      selectedExamsSubheading:
-        "فقط ماژول‌هایی که در برنامه هفتگی انتخاب کرده‌اید نمایش داده می‌شوند.",
       moduleSingular: "ماژول",
       modulePlural: "ماژول",
       savePdf: "ذخیره به عنوان PDF",
       savePdfDisabledTitle: "ابتدا حداقل یک ماژول در برنامه هفتگی انتخاب کنید",
       savePdfTitle: "دانلود امتحانات به صورت PDF",
-      emptyTitle: "هیچ ماژولی در برنامه هفتگی انتخاب نشده است",
-      emptySubtitle:
-        "برای مشاهده اطلاعات امتحان، ماژول‌ها را از بخش «برنامه هفتگی» انتخاب کنید.",
+      emptyTitle: "امتحانات شما",
       goToTimetable: "رفتن به برنامه هفتگی",
       makeupDone: "قبول‌شده",
       makeupOpen: "در انتظار",
@@ -1471,6 +1747,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       examDateRoomLabel: "تاریخ/محل امتحان:",
       courseScheduleLabel: "زمان کلاس:",
       missingDateRoom: "زمان/مکان نامشخص",
+      discontinuedBadge: "حذف‌شده (PO 2026)",
+      discrepancyLabel: "تفاوت PO با eCampus V-7:",
     },
     catalog: {
       semesters: {
@@ -1535,6 +1813,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       noRoom: "مکان نامشخص",
       noTime: "ساعت نامشخص",
       noSlotSelected: "هیچ جلسه‌ای در برنامه هفتگی انتخاب نشده",
+      nextSessionPrefix: "جلسه بعدی",
+      lastSessionPrefix: "آخرین جلسه",
       introSentence: (title, code, cp, areaLabel) =>
         `ماژول «${title}» (${code}) دارای ${cp} واحد ECTS در بخش «${areaLabel}» است.`,
       goalsSentence: (goals) => `محورهای اصلی این درس عبارت‌اند از: ${goals}.`,
@@ -1576,10 +1856,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       moduleContext: "Module : Prompt Engineering · Universität Kassel",
       docsHeading: "Documents officiels (FB 07)",
       docLinks: {
+        amendment2026: "Premier règlement modificatif 2026 (dès WiSe 26/27)",
         svp: "Plan d'études / Studienverlaufsplan (WiSe 2026/27)",
-        fpo: "Règlement des examens / FPO (PO 2025)",
+        fpo: "Règlement des examens de base / FPO (PO 2025)",
         makeup: "Cours recommandés pour Auflagen (§ 6 FPO)",
         intro: "Présentation du cursus Master DIT",
+        careers: "Perspectives professionnelles (Berufsperspektiven)",
       },
       quickLinksHeading: "Accès rapide",
       quickLinks: {
@@ -1664,6 +1946,36 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         hoursPerWeek: "Heures par semaine",
         hoursUnit: "h/semaine",
         workload: "5. Charge de travail souhaitée (ECTS)",
+      },
+      po2026RuleTitle: "Modification PO 2026 (valable pour tous dès WiSe 26/27)",
+      po2026RuleBody:
+        "Prérequis d'admission en informatique abaissé à 12 CP (au lieu de 24 CP) · Examen Portfolioprüfung (3–6 travaux + réflexion) ajouté · Compétences clés sans dominante WiWi/WI/Informatique.",
+      careersTitle: "Débouchés professionnels selon le profil",
+      careersByProfile: {
+        undecided: {
+          roleSummary:
+            "Métiers types : Management & Conseil IT (UCeDI), Change & Digital Product Management (DITraM) ou Data/IA Engineering (CIDA).",
+          industries:
+            "Secteurs : Entreprises (IT, Finance, E-Commerce, Automobile, Santé), Administration/E-Government, Recherche & Start-ups.",
+        },
+        DITraM: {
+          roleSummary:
+            "Métiers cibles (DITraM) : Change Manager, Digital Product Manager, Chef de processus, Digital Entrepreneur.",
+          industries:
+            "Secteurs : Conseil en management, Industrie & Automobile, Finance, E-Commerce & Start-ups.",
+        },
+        UCeDI: {
+          roleSummary:
+            "Métiers cibles (UCeDI) : Manager IT (Product Owner, CDO, Chef de projet), Consultant, Chercheur, Sustainability Data Specialist, Digital Experience Manager.",
+          industries:
+            "Secteurs : Entreprises IT, Conseil, E-Government/Secteur public, Santé & Recherche.",
+        },
+        CIDA: {
+          roleSummary:
+            "Métiers cibles (CIDA) : Développeur logiciel, Business Analyst, Data Analyst, Artificial Intelligence Engineer.",
+          industries:
+            "Secteurs : Entreprises Tech/IA, Automobile, Finance, E-Commerce & Instituts de recherche.",
+        },
       },
       resetBtn: "Réinitialiser le profil",
       cancelBtn: "Annuler",
@@ -1750,10 +2062,19 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       emptyProfileStatus:
         "Aucun profil d'études enregistré · Objectif par défaut : 30 ECTS",
       adjustProfile: "Modifier le profil",
-      emptyGridTitle: (shortLabel) =>
-        `Votre emploi du temps pour ${shortLabel} est actuellement vide.`,
-      emptyGridSubtitle:
-        "Sélectionnez des modules ci-dessous ou ajoutez un module personnalisé.",
+      weekSelectorLabel: "Semaine calendaire",
+      weekDropdownAria: "Choisir une semaine calendaire avec dates",
+      prevWeekAria: "Semaine précédente",
+      nextWeekAria: "Semaine suivante",
+      currentWeekBadge: "Semaine actuelle",
+      jumpToCurrentWeek: "Semaine actuelle",
+      noSessionsInWeekTitle: (kwLabel, rangeLabel) =>
+        `Aucune séance planifiée en ${kwLabel} (${rangeLabel}).`,
+      noSessionsInWeekHint:
+        "Changez de semaine ci-dessus ou cliquez sur un module ci-dessous pour ajouter un horaire hebdomadaire ou Moodle.",
+      moduleNoSessionInWeek: (kwLabel) =>
+        `Aucune séance enregistrée en ${kwLabel} dans eCampus – cliquer pour éditer`,
+      emptyGridTitle: "Votre emploi du temps",
       gridTimeCol: "Heure",
       gridTimeUntil: (endHourStr) => `à ${endHourStr}`,
       editSlotTitle: (title, sessionType) =>
@@ -1763,7 +2084,11 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       selectedModulesHeading: (count) =>
         `Modules actuellement sélectionnés (${count}) :`,
       catalogHeading: (shortLabel) => `Catalogue des cours (${shortLabel})`,
-      addCustomModule: "Ajouter un module",
+      catalogModuleCount: (shown, total) =>
+        shown === total
+          ? `${shown} ${shown <= 1 ? "module" : "modules"}`
+          : `${shown} sur ${total} modules`,
+      addCustomModule: "Nouveau module",
       cancel: "Annuler",
       newModuleHeading: (shortLabel) =>
         `Créer un nouveau module pour ${shortLabel}`,
@@ -1806,6 +2131,10 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       customModuleBadge: "Module personnalisé",
       languageBridgeBadge: "Pont linguistique",
       conflictBadge: "Chevauchement horaire",
+      discontinuedBadge: "Supprimé · PO 2026",
+      alsoSelectableIn: (areasLabel) => `Également éligible dans : ${areasLabel}`,
+      poChangeBadge: "MAJ PO 2026",
+      discrepancyBadge: "PO 2026 ≠ eCampus V-7",
       deleteCustomTitle: (title) => `Supprimer ${title}`,
       selectedBtn: "Sélectionné",
       addBtn: "Ajouter",
@@ -1814,6 +2143,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       detailModal: {
         closeAria: "Fermer les détails",
         introHeading: "Présentation rapide du module",
+        discontinuedHeading: "Module supprimé (Modification PO 2026)",
+        discrepancyHeading: "Écart entre PO 2026 et eCampus V-7",
+        poChangeHeading: "Mise à jour du règlement PO 2026",
         prerequisiteLabel: "Remarque / Prérequis :",
         editSectionHeading: "Adapter les séances, horaires et infos",
         addSlotBtn: "Ajouter Übung / Tutorium",
@@ -1826,6 +2158,16 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         endLabel: "Fin",
         roomLabel: "Salle / Lieu",
         roomPlaceholder: "ex. R 0210",
+        repeatModeLabel: "Fréquence",
+        repeatWeeklyOption: "Chaque semaine (Semestre)",
+        repeatRangeOption: "Période (Du–Au)",
+        repeatDatesOption: "Dates précises",
+        repeatStartDateLabel: "Du",
+        repeatEndDateLabel: "Au",
+        repeatDatesLabel: "Dates (AAAA-MM-JJ, virgule)",
+        repeatDatesPlaceholder: "ex. 2026-10-15, 2026-12-03",
+        repeatDatesHint:
+          "Les dates précises n'apparaissent que dans les semaines correspondantes ; choisissez « Chaque semaine » pour un cours hebdomadaire.",
         slotTip:
           "Astuce : les horaires sont libres. Cochez « Dans l'emploi du temps » pour afficher ou masquer une séance (Übung, Tutorium) dans la grille.",
         examTypeLabel: "Format d'examen",
@@ -1838,6 +2180,20 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
           `Veuillez choisir un jour pour « ${sessionType} » ou supprimer le créneau vide.`,
         errInvalidSlotTime: (sessionType, day) =>
           `Veuillez vérifier l'horaire pour « ${sessionType} (${day}) » : l'heure de fin doit suivre le début.`,
+        lectureSectionHeading: "Horaires des cours",
+        exerciseSectionHeading: "TD & Tutorat",
+        examSectionHeading: "Examen & Dates",
+        introSectionHeading: "Contenu & Présentation",
+        noExamDateInfo: "Aucune date d'examen précise enregistrée.",
+        editBtn: "Modifier",
+        addLectureSlotBtn: "Ajouter une séance",
+        noLectureSlots: "Aucune séance de cours ou séminaire enregistrée.",
+        noExerciseInfo: "Aucune info",
+        exerciseNotesLabel: "Infos complémentaires (Übung / Tutorium)",
+        exerciseNotesPlaceholder: "ex. choix de groupe, bimensuel, inscription Moodle",
+        weeklyLabel: "Hebdomadaire",
+        hiddenFromGridLabel: "masqué",
+        closeBtn: "Fermer",
       },
     },
     exams: {
@@ -1862,17 +2218,13 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       backToWise: "Retour au WiSe 2026/27",
       selectedExamsHeading: (shortLabel) =>
         `Examens des modules sélectionnés (${shortLabel})`,
-      selectedExamsSubheading:
-        "Seuls les modules sélectionnés dans votre emploi du temps sont affichés.",
       moduleSingular: "Module",
       modulePlural: "Modules",
       savePdf: "Enregistrer en PDF",
       savePdfDisabledTitle:
         "Sélectionnez d'abord au moins un module dans l'emploi du temps",
       savePdfTitle: "Télécharger les examens en PDF",
-      emptyTitle: "Aucun module sélectionné dans l'emploi du temps",
-      emptySubtitle:
-        "Sélectionnez des modules dans l'onglet « Emploi du temps » pour voir leurs infos d'examen.",
+      emptyTitle: "Vos examens",
       goToTimetable: "Aller à l'emploi du temps",
       makeupDone: "Réussi",
       makeupOpen: "En attente",
@@ -1880,6 +2232,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       examDateRoomLabel: "Date/Salle d'examen :",
       courseScheduleLabel: "Cours :",
       missingDateRoom: "Horaire/Salle manquant(e)",
+      discontinuedBadge: "Supprimé (PO 2026)",
+      discrepancyLabel: "Note PO vs eCampus V-7 :",
     },
     catalog: {
       semesters: {
@@ -1944,6 +2298,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       noRoom: "Salle manquante",
       noTime: "Horaire manquant",
       noSlotSelected: "Aucune séance sélectionnée",
+      nextSessionPrefix: "Prochain",
+      lastSessionPrefix: "Dernier",
       introSentence: (title, code, cp, areaLabel) =>
         `Le module « ${title} » (${code}) vaut ${cp} ECTS dans le domaine « ${areaLabel} ».`,
       goalsSentence: (goals) => `Les thèmes principaux incluent : ${goals}.`,
@@ -1984,10 +2340,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       moduleContext: "课程：Prompt Engineering · Universität Kassel",
       docsHeading: "官方文件 (FB 07)",
       docLinks: {
+        amendment2026: "2026 首次修订条例（WiSe 26/27 起生效）",
         svp: "推荐修读计划 · Studienverlaufsplan (WiSe 2026/27)",
-        fpo: "专业考试条例 · Fachprüfungsordnung (PO 2025)",
+        fpo: "基础考试条例 · Fachprüfungsordnung (PO 2025)",
         makeup: "补修课程推荐 · Auflagen (§ 6 FPO)",
         intro: "Master DIT 专业介绍",
+        careers: "职业发展前景 (Berufsperspektiven)",
       },
       quickLinksHeading: "快速入口",
       quickLinks: {
@@ -2067,6 +2425,36 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         hoursPerWeek: "每周工时",
         hoursUnit: "小时/周",
         workload: "5. 期望的学期学分负荷 (ECTS)",
+      },
+      po2026RuleTitle: "2026 条例修订（WiSe 26/27 起全体适用）",
+      po2026RuleBody:
+        "计算机入学门槛降至 12 CP（原为 24 CP）· 新增学习档案袋考核 Portfolioprüfung（3–6 项成果 + 过程反思）· 关键能力模块不得以经济/管理/信息科学为核心。",
+      careersTitle: "各培养方向职业前景",
+      careersByProfile: {
+        undecided: {
+          roleSummary:
+            "典型去向：IT 管理与咨询 (UCeDI)、变革与数字产品管理 (DITraM) 或数据/AI 工程 (CIDA)。",
+          industries:
+            "适用行业：企业（IT、金融、电商、汽车、医疗、管理咨询）、政务/电子政府、高校科研及初创企业。",
+        },
+        DITraM: {
+          roleSummary:
+            "目标岗位 (DITraM)：变革管理师 (Change Manager)、数字产品经理、流程经理、数字创业者。",
+          industries:
+            "适用领域：管理咨询、工业与汽车、金融、电商及初创企业。",
+        },
+        UCeDI: {
+          roleSummary:
+            "目标岗位 (UCeDI)：IT 经理（Product Owner、CDO、项目负责人）、管理顾问、研究员、可持续发展数据专家、数字体验经理。",
+          industries:
+            "适用领域：IT 企业、咨询机构、政务与电子政府、医疗及科研院所。",
+        },
+        CIDA: {
+          roleSummary:
+            "目标岗位 (CIDA)：软件开发工程师、商业分析师 (Business Analyst)、数据分析师 (Data Analyst)、人工智能工程师 (AI Engineer)。",
+          industries:
+            "适用领域：科技与 AI 企业、汽车、金融、电商及科研机构。",
+        },
       },
       resetBtn: "重置档案",
       cancelBtn: "取消",
@@ -2149,9 +2537,19 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       clear: "清空",
       emptyProfileStatus: "尚未设置学习档案 · 默认目标：30 ECTS",
       adjustProfile: "调整档案",
-      emptyGridTitle: (shortLabel) =>
-        `你当前的 ${shortLabel} 课程表为空。`,
-      emptyGridSubtitle: "请在下方课程目录中选择模块，或添加自定义模块。",
+      weekSelectorLabel: "日历周 (KW)",
+      weekDropdownAria: "选择带具体日期的日历周",
+      prevWeekAria: "上一周",
+      nextWeekAria: "下一周",
+      currentWeekBadge: "当前周",
+      jumpToCurrentWeek: "回到当前周",
+      noSessionsInWeekTitle: (kwLabel, rangeLabel) =>
+        `${kwLabel} (${rangeLabel}) 课表中暂无排课。`,
+      noSessionsInWeekHint:
+        "请在上方切换日历周，或点击下方模块以补充每周固定课表或 Moodle 时间。",
+      moduleNoSessionInWeek: (kwLabel) =>
+        `${kwLabel} 在 eCampus 中暂无排课 – 点击可编辑补充`,
+      emptyGridTitle: "你的课程表",
       gridTimeCol: "时间",
       gridTimeUntil: (endHourStr) => `至 ${endHourStr}`,
       editSlotTitle: (title, sessionType) => `编辑 ${title} (${sessionType})`,
@@ -2159,7 +2557,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       editDetailsTitle: "编辑时间与详情",
       selectedModulesHeading: (count) => `当前已选模块 (${count})：`,
       catalogHeading: (shortLabel) => `选课 · 模块目录 (${shortLabel})`,
-      addCustomModule: "添加自定义模块",
+      catalogModuleCount: (shown, total) =>
+        shown === total ? `${shown} 门课程` : `${shown} / ${total} 门课程`,
+      addCustomModule: "自定义模块",
       cancel: "取消",
       newModuleHeading: (shortLabel) => `为 ${shortLabel} 新建模块`,
       missingScheduleHint: "缺失时间/教室的课程将标记为「时间/教室待定」",
@@ -2199,6 +2599,10 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       customModuleBadge: "自定义模块",
       languageBridgeBadge: "语言桥",
       conflictBadge: "时间冲突",
+      discontinuedBadge: "已取消 · PO 2026",
+      alsoSelectableIn: (areasLabel) => `也可计入：${areasLabel}`,
+      poChangeBadge: "PO 2026 修订",
+      discrepancyBadge: "PO 2026 ≠ eCampus V-7",
       deleteCustomTitle: (title) => `删除 ${title}`,
       selectedBtn: "已选",
       addBtn: "添加",
@@ -2206,6 +2610,9 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       detailModal: {
         closeAria: "关闭详情弹窗",
         introHeading: "模块简介",
+        discontinuedHeading: "模块已取消（2026 条例修订）",
+        discrepancyHeading: "PO 2026 与旧版 eCampus (V-7) 差异提示",
+        poChangeHeading: "2026 考试条例修订说明",
         prerequisiteLabel: "提示 / 先修要求：",
         editSectionHeading: "自定义时间、课时与信息",
         addSlotBtn: "添加 Übung / Tutorium",
@@ -2218,6 +2625,16 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
         endLabel: "结束",
         roomLabel: "教室 / 地点",
         roomPlaceholder: "例如 R 0210",
+        repeatModeLabel: "重复方式",
+        repeatWeeklyOption: "每周（整学期）",
+        repeatRangeOption: "日期范围（起–止）",
+        repeatDatesOption: "指定日期",
+        repeatStartDateLabel: "起始日期",
+        repeatEndDateLabel: "结束日期",
+        repeatDatesLabel: "具体日期（YYYY-MM-DD，逗号分隔）",
+        repeatDatesPlaceholder: "例如 2026-10-15, 2026-12-03",
+        repeatDatesHint:
+          "指定日期仅在对应的日历周内显示；若为每周固定课程，请选择「每周（整学期）」。",
         slotTip:
           "提示：时间可自由调整。勾选「显示在课表中」即可控制 Übung 或 Tutorium 等时段是否出现在周课表中。",
         examTypeLabel: "考核形式",
@@ -2230,6 +2647,20 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
           `请为「${sessionType}」选择星期几，或删除该空时段。`,
         errInvalidSlotTime: (sessionType, day) =>
           `请检查「${sessionType} (${day})」的时间：结束时间必须晚于开始时间。`,
+        lectureSectionHeading: "上课时间",
+        exerciseSectionHeading: "习题课与辅导课",
+        examSectionHeading: "考试与时间",
+        introSectionHeading: "课程内容与简介",
+        noExamDateInfo: "暂未登记具体考试时间。",
+        editBtn: "编辑",
+        addLectureSlotBtn: "添加时段",
+        noLectureSlots: "暂未登记 Vorlesung 或 Seminar 上课时间。",
+        noExerciseInfo: "暂无信息",
+        exerciseNotesLabel: "补充说明 (Übung / Tutorium)",
+        exerciseNotesPlaceholder: "例如：分组要求、单双周安排、Moodle 报名等",
+        weeklyLabel: "每周",
+        hiddenFromGridLabel: "不在课表中",
+        closeBtn: "关闭",
       },
     },
     exams: {
@@ -2254,14 +2685,12 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       backToWise: "返回 WiSe 2026/27",
       selectedExamsHeading: (shortLabel) =>
         `已选模块考试列表 (${shortLabel})`,
-      selectedExamsSubheading: "此处仅显示你在课程表中已选中的模块。",
       moduleSingular: "个模块",
       modulePlural: "个模块",
       savePdf: "导出为 PDF",
       savePdfDisabledTitle: "请先在课程表中至少选择一个模块",
       savePdfTitle: "下载 PDF 版考试安排",
-      emptyTitle: "课程表中尚未选择任何模块",
-      emptySubtitle: "请先在「课程表」板块中选择模块，以查看对应的考试信息。",
+      emptyTitle: "你的考试",
       goToTimetable: "前往课程表",
       makeupDone: "已通过",
       makeupOpen: "待完成",
@@ -2269,6 +2698,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       examDateRoomLabel: "考试时间/教室：",
       courseScheduleLabel: "上课安排：",
       missingDateRoom: "时间/教室待定",
+      discontinuedBadge: "已取消 (PO 2026)",
+      discrepancyLabel: "PO 与 eCampus V-7 差异：",
     },
     catalog: {
       semesters: {
@@ -2333,6 +2764,8 @@ export const TRANSLATIONS: Record<AppLanguage, AppTranslation> = {
       noRoom: "教室待定",
       noTime: "时间待定",
       noSlotSelected: "未选择课表时段",
+      nextSessionPrefix: "下次",
+      lastSessionPrefix: "上次",
       introSentence: (title, code, cp, areaLabel) =>
         `模块「${title}」(${code}) 为 ${cp} ECTS，属于「${areaLabel}」板块。`,
       goalsSentence: (goals) => `核心内容涵盖：${goals}。`,
@@ -2512,11 +2945,91 @@ export function formatLocalizedScheduleSummary(
           activeSlots.length > 1 || s.sessionType !== "Vorlesung"
             ? ` (${c.sessionTypes[s.sessionType] ?? s.sessionType})`
             : "";
+        const dateMeta =
+          s.specificDates && s.specificDates.length > 0
+            ? ` [${s.specificDates
+                .map((iso) => {
+                  const [, m, d] = iso.split("-");
+                  return m && d ? `${d}.${m}.` : iso;
+                })
+                .join(", ")}]`
+            : "";
         const roomLabel = s.room === "Raum fehlt" ? c.noRoom : s.room;
-        return `${c.weekdays[s.day]} ${startStr}–${endStr}${typeLabel} · ${roomLabel}`;
+        return `${c.weekdays[s.day]} ${startStr}–${endStr}${typeLabel}${dateMeta} · ${roomLabel}`;
       })
       .join("; ");
   }
+  if (mod.realScheduleLabel) {
+    return translateScheduleLabel(mod.realScheduleLabel, lang);
+  }
+  if (mod.schedule.length > 0) {
+    return c.noSlotSelected;
+  }
+  return c.noTimeRoom;
+}
+
+export function simplifyCatalogRoom(
+  rawRoom: string,
+  noRoomLabel: string
+): string {
+  const trimmed = rawRoom.trim();
+  if (!trimmed || trimmed === "Raum fehlt" || /^Raum fehlt\s*\(/i.test(trimmed)) {
+    return noRoomLabel;
+  }
+  if (/^Applied Research\s*\(Blocktermine\)$/i.test(trimmed)) {
+    return "Blocktermin";
+  }
+
+  const cleaned = trimmed
+    .replace(/\s*\([^)]*Raum fehlt\)/gi, ` · ${noRoomLabel}`)
+    .replace(/\s*·\s*(?:Kickoff|Block|KI Innovation|Ferienkurs)/gi, "")
+    .replace(
+      /\s*\((?:Kick-Off[^)]*|Einführung und Vorlesung|Vorlesung[^)]*|Hands-On Workshop[^)]*|Block(?:termine?)?|SusM-\d+[^)]*|CEM|Brand Mgmt|Forecasting|Research Methods|[^)]*Prof\.[^)]*|ab \d{2}\.\d{2}\.[^)]*|PG 1 & 2[^)]*|E-Assessment[^)]*)\)/gi,
+      ""
+    )
+    .replace(/Raum fehlt/g, noRoomLabel)
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  if (!cleaned) {
+    return noRoomLabel;
+  }
+  return cleaned;
+}
+
+export function formatCatalogScheduleForWeek(
+  mod: DitModule,
+  week: CalendarWeekOption,
+  lang: AppLanguage
+): string {
+  const c = getTranslations(lang).catalog;
+  const resolution = resolveScheduleForWeek(mod, week);
+
+  if (resolution.entries.length > 0) {
+    const formattedEntries = resolution.entries.map(
+      ({ slot, dateISO, isBlockOrSpecific }) => {
+        const { startStr, endStr, startMin, endMin } = getSlotTimeRange(slot);
+        const timeStr = endMin > startMin ? `${startStr}–${endStr}` : c.noTime;
+        const weekday = c.weekdays[slot.day];
+        const showDate = resolution.status !== "in-week" || isBlockOrSpecific;
+        const whenStr = showDate
+          ? `${weekday} ${formatShortDateDE(dateISO)} ${timeStr}`
+          : `${weekday} ${timeStr}`;
+        const roomLabel = simplifyCatalogRoom(slot.room, c.noRoom);
+        return `${whenStr} · ${roomLabel}`;
+      }
+    );
+
+    const joined = formattedEntries.join("; ");
+    if (resolution.status === "upcoming") {
+      return `${c.nextSessionPrefix}: ${joined}`;
+    }
+    if (resolution.status === "past") {
+      return `${c.lastSessionPrefix}: ${joined}`;
+    }
+    return joined;
+  }
+
   if (mod.realScheduleLabel) {
     return translateScheduleLabel(mod.realScheduleLabel, lang);
   }
@@ -2534,33 +3047,13 @@ export function getLocalizedModuleIntroduction(
     return mod.description.trim();
   }
   const c = getTranslations(lang).catalog;
-  if (lang === "de") {
-    const goalsText =
-      mod.learningGoals.length > 0
-        ? c.goalsSentence(mod.learningGoals.join(", "))
-        : "";
-    return [
-      c.introSentence(mod.title, mod.code, mod.cp, c.areas[mod.area]),
-      goalsText,
-      mod.languageNote,
-      mod.workloadComment,
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }
-
+  const langLabel = c.teachingLanguages[mod.language] ?? mod.language;
   const goalsText =
     mod.learningGoals.length > 0
       ? c.goalsSentence(mod.learningGoals.join(", "))
       : "";
-  const langLabel = c.teachingLanguages[mod.language] ?? mod.language;
-  return [
-    c.introSentence(mod.title, mod.code, mod.cp, c.areas[mod.area]),
-    goalsText,
-    `${c.languageLabel}: ${langLabel}.`,
-    `${c.examLabel}: ${mod.examType}.`,
-    `${c.workloadLabel}: ${mod.cp * 30} ${c.hoursShort} (${mod.cp} ECTS).`,
-  ]
+
+  return [goalsText, `${c.languageLabel}: ${langLabel}.`]
     .filter(Boolean)
     .join(" ");
 }

@@ -181,7 +181,11 @@ export const AdvisorChat: React.FC<AdvisorChatProps> = ({
   const [proposalDecisions, setProposalDecisions] = useState<
     Record<string, "accepted" | "dismissed">
   >({});
+  const chatSectionRef = useRef<HTMLElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const lastUserMessageRef = useRef<HTMLDivElement | null>(null);
+  const userScrolledDuringTurnRef = useRef(false);
+  const lastExpectedScrollTopRef = useRef<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const semesterModules = useMemo(
@@ -195,15 +199,46 @@ export const AdvisorChat: React.FC<AdvisorChatProps> = ({
     [allModules, activeSemester]
   );
 
+  const lastUserIndex = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === "user") return i;
+    }
+    return -1;
+  }, [messages]);
+
   useEffect(() => {
-    if (messages.length === 0) return;
+    if (messages.length === 0 || lastUserIndex === -1) return;
+    if (userScrolledDuringTurnRef.current) return;
+
     const container = messagesContainerRef.current;
-    if (!container) return;
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior: isStreaming ? "auto" : "smooth",
-    });
-  }, [messages, isStreaming]);
+    const userEl = lastUserMessageRef.current;
+    if (!container || !userEl) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const userRect = userEl.getBoundingClientRect();
+    const maxQuestionHeight = container.clientHeight * 0.45;
+    const extraOffset =
+      userRect.height > maxQuestionHeight
+        ? userRect.height - maxQuestionHeight
+        : 0;
+    const desiredTopOffset = 16 - extraOffset;
+    const delta = userRect.top - containerRect.top - desiredTopOffset;
+
+    if (delta > 2) {
+      const maxScrollTop = Math.max(
+        0,
+        container.scrollHeight - container.clientHeight
+      );
+      const nextScrollTop = Math.min(
+        maxScrollTop,
+        Math.max(0, container.scrollTop + delta)
+      );
+      if (Math.abs(nextScrollTop - container.scrollTop) > 1) {
+        container.scrollTop = nextScrollTop;
+        lastExpectedScrollTopRef.current = container.scrollTop;
+      }
+    }
+  }, [messages, isStreaming, lastUserIndex]);
 
   const handleRefreshStarters = () => {
     if (isStreaming) return;
@@ -248,6 +283,21 @@ export const AdvisorChat: React.FC<AdvisorChatProps> = ({
       ...messages.filter((m) => !m.isError && m.content.trim().length > 0),
       userMessage,
     ];
+    userScrolledDuringTurnRef.current = false;
+    lastExpectedScrollTopRef.current =
+      messagesContainerRef.current?.scrollTop ?? null;
+
+    const sectionEl = chatSectionRef.current;
+    if (sectionEl) {
+      const rect = sectionEl.getBoundingClientRect();
+      if (rect.top < 64) {
+        window.scrollTo({
+          top: Math.max(0, window.scrollY + rect.top - 72),
+          behavior: "smooth",
+        });
+      }
+    }
+
     setMessages([...messages, userMessage, placeholderAssistant]);
     setInputValue("");
     setIsStreaming(true);
@@ -412,6 +462,7 @@ export const AdvisorChat: React.FC<AdvisorChatProps> = ({
 
   return (
     <section
+      ref={chatSectionRef}
       aria-label={t.sectionAria}
       className={
         hasConversation
@@ -582,6 +633,21 @@ export const AdvisorChat: React.FC<AdvisorChatProps> = ({
         <>
           <div
             ref={messagesContainerRef}
+            onWheel={() => {
+              userScrolledDuringTurnRef.current = true;
+            }}
+            onTouchMove={() => {
+              userScrolledDuringTurnRef.current = true;
+            }}
+            onScroll={() => {
+              const container = messagesContainerRef.current;
+              if (!container || lastExpectedScrollTopRef.current === null) return;
+              if (
+                Math.abs(container.scrollTop - lastExpectedScrollTopRef.current) > 6
+              ) {
+                userScrolledDuringTurnRef.current = true;
+              }
+            }}
             className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 bg-teal-700"
           >
             <div className="max-w-4xl mx-auto space-y-4">
@@ -594,7 +660,10 @@ export const AdvisorChat: React.FC<AdvisorChatProps> = ({
                   !(isStreaming && index === messages.length - 1);
 
                 const suggestedModules = isFinishedAssistant
-                  ? extractSuggestedModules(msg.content, semesterModules)
+                  ? extractSuggestedModules(
+                      msg.content,
+                      semesterModules.filter((m) => !m.isDiscontinued)
+                    )
                   : [];
                 const decision = proposalDecisions[msg.id];
                 const suggestedTotalCp = suggestedModules.reduce(
@@ -606,7 +675,11 @@ export const AdvisorChat: React.FC<AdvisorChatProps> = ({
                   .join(", ");
 
                 return (
-                  <div key={msg.id} className="space-y-2">
+                  <div
+                    key={msg.id}
+                    ref={index === lastUserIndex ? lastUserMessageRef : undefined}
+                    className="space-y-2"
+                  >
                     <div
                       className={`flex gap-2.5 ${
                         isUser ? "justify-end" : "justify-start"
